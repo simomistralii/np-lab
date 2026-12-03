@@ -13,9 +13,16 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from nplab import dpll, check_sat, random_euclidean, mst_lower_bound, is_valid_tour, tour_cost  # noqa: E402
-from nplab.ml import SolverSelector, LearnedTSP, evaluate_selector, evaluate_tsp  # noqa: E402
-from nplab.ml.sat_select import random_instance  # noqa: E402
+from nplab import (
+    check_sat,
+    dpll,
+    is_valid_tour,
+    mst_lower_bound,
+    random_euclidean,
+    tour_cost,
+)
+from nplab.ml import LearnedTSP, SolverSelector, evaluate_selector, evaluate_tsp
+from nplab.ml.sat_select import random_instance
 
 
 def main():

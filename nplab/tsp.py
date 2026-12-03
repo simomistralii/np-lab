@@ -1,5 +1,7 @@
 """Travelling salesman on a symmetric or asymmetric distance matrix.
 Each function returns (cost, tour) where tour starts and ends at city 0."""
+import math
+import random
 from itertools import permutations
 
 
@@ -62,3 +64,57 @@ def tsp_nearest_neighbor(d):
         seen.add(j)
     tour.append(0)
     return _cost(d, tour), tour
+
+
+def tour_cost(d, tour):
+    """Cost of a closed tour (list that starts and ends at the same city)."""
+    return _cost(d, tour)
+
+
+def is_valid_tour(d, tour):
+    """True if tour visits every city exactly once and returns to its start."""
+    n = len(d)
+    return len(tour) == n + 1 and tour[0] == tour[-1] and sorted(tour[:-1]) == list(range(n))
+
+
+def tsp_two_opt(d, tour=None):
+    """2-opt local search, starting from nearest neighbor by default. Heuristic:
+    never worse than its starting tour, not guaranteed optimal."""
+    n = len(d)
+    if n <= 3:
+        return tsp_brute_force(d)
+    best = list(tour) if tour else tsp_nearest_neighbor(d)[1]
+    best_cost = _cost(d, best)
+    improved = True
+    while improved:
+        improved = False
+        for i in range(1, n - 1):
+            for j in range(i + 1, n):
+                cand = best[:i] + best[i:j + 1][::-1] + best[j + 1:]
+                c = _cost(d, cand)
+                if c < best_cost:
+                    best, best_cost, improved = cand, c, True
+    return best_cost, best
+
+
+def mst_lower_bound(d):
+    """Weight of a minimum spanning tree (Prim). For a symmetric matrix with
+    non-negative weights this is a lower bound on the optimal tour cost."""
+    n = len(d)
+    if n <= 1:
+        return 0
+    in_tree, dist, total = {0}, {j: d[0][j] for j in range(1, n)}, 0
+    while dist:
+        j = min(dist, key=dist.get)
+        total += dist.pop(j)
+        in_tree.add(j)
+        for k in dist:
+            dist[k] = min(dist[k], d[j][k])
+    return total
+
+
+def random_euclidean(n, seed=0, size=100):
+    """Random symmetric distance matrix from n points in a size x size square (ints, rounded)."""
+    rng = random.Random(seed)
+    pts = [(rng.uniform(0, size), rng.uniform(0, size)) for _ in range(n)]
+    return [[round(math.dist(p, q)) for q in pts] for p in pts]

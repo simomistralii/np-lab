@@ -37,3 +37,23 @@ def subset_sum_meet_in_middle(nums, target):
         if target - s in right:
             return c + right[target - s]
     return None
+
+
+def is_valid_subset(nums, chosen, target):
+    """True if `chosen` is a sub-multiset of nums that sums to target."""
+    pool = list(nums)
+    for x in chosen:
+        if x not in pool:
+            return False
+        pool.remove(x)
+    return sum(chosen) == target
+
+
+def subset_sum_count(nums, target):
+    """Number of index subsets that sum to target (non-negative ints), via DP."""
+    ways = [0] * (target + 1)
+    ways[0] = 1
+    for x in nums:
+        for s in range(target, x - 1, -1):
+            ways[s] += ways[s - x]
+    return ways[target]

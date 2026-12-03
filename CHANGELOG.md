@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-03)
+
+- `nplab.cdcl` rewritten: two-watched-literal propagation, Luby restarts,
+  learned-clause deletion ranked by LBD, VSIDS-style activity with decay,
+  and local clause minimization. Still complete (None only when UNSAT) and
+  cross-checked against brute force and DPLL, including runs with restarts and
+  deletion forced on. Pigeonhole with 6 holes: about 0.06 s (was about 0.4 s).
+  Still pure Python and exponential in the worst case.
+
 ## 0.5.0 (2026-12-03)
 
 - `nplab.cdcl`: a small complete CDCL SAT solver (first-UIP clause learning,

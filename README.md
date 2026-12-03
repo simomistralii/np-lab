@@ -20,17 +20,17 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 |---|---|---|---|
 | 3-SAT / SAT | `brute_force_sat` | O(2^n) | yes |
 | | `dpll` (unit propagation + pure-literal elimination + Jeroslow-Wang branching) | worst case exponential, far faster in practice | yes |
+| | `cdcl` (clause learning, first-UIP, backjumping; teaching-sized) | worst case exponential | yes |
 | | `dpll_basic` (unit propagation only, kept for comparison) | worst case exponential | yes |
+| | `walksat` (local search) | incomplete, can miss solutions | no, can fail on SAT; never wrong when it answers |
+| | `count_models` (#SAT) | exponential | yes |
 | TSP | `tsp_brute_force` | O(n!) | yes |
 | | `tsp_held_karp` (dynamic programming) | O(n^2 2^n) | yes |
 | | `tsp_nearest_neighbor` | O(n^2) | no, heuristic |
-| | `walksat` (local search) | incomplete, can miss solutions | no, can fail on SAT; never wrong when it answers |
-| | `count_models` (#SAT) | exponential | yes |
-| TSP (cont.) | `tsp_two_opt` (local search) | O(n^2) per pass | no, heuristic |
+| | `tsp_two_opt` (local search) | O(n^2) per pass | no, heuristic |
 | Subset sum | `subset_sum_brute_force` | O(2^n) | yes |
 | | `subset_sum_meet_in_middle` | O(2^(n/2)) | yes |
 | | `subset_sum_dp` | O(n * target), pseudo-polynomial | yes |
-
 | | `subset_sum_count` (counts solutions) | pseudo-polynomial | yes |
 | Knapsack | `knapsack_brute_force` | O(2^n) | yes |
 | | `knapsack_dp` | O(n * capacity), pseudo-polynomial | yes |
@@ -47,6 +47,14 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 Note on subset sum and knapsack DP: they are fast only when the numbers are small. Their running time depends on the *value* of the target or capacity, not the bit length of the input, so they are pseudo-polynomial and do not put the problem in P.
 
 Reductions between problems (vertex cover <-> independent set, 3-SAT -> independent set) live in `nplab.reductions`, with tests that the answer is preserved. See [docs/reductions.md](docs/reductions.md).
+
+## Structured instance families
+
+`nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` here is a small pure-Python version without restarts or clause deletion, and it is slower than `dpll` on pigeonhole formulas. It exists to show clause learning, not to beat the other solvers.
+
+## Examples
+
+Runnable scripts and a notebook are in [examples/](examples/): `01_sat_tour.py`, `02_graph_problems_and_reductions.py`, `03_tsp_and_ml.py`, `tour.ipynb`. The tests run all of them.
 
 ## Common misconceptions
 
@@ -107,11 +115,19 @@ Every claim above is backed by tests (`tests/test_ml_sat.py`, `tests/test_ml_tsp
 ## Usage
 
 ```python
-from nplab import dpll, tsp_held_karp, subset_sum_meet_in_middle
+from nplab import (
+    dpll, tsp_held_karp, subset_sum_meet_in_middle,
+    set_cover_greedy, max_independent_set, hamiltonian_cycle,
+    sat3_to_independent_set,
+)
 
 dpll([[1, 2], [-1, 2], [-2, 3]])          # {1: True, 2: True, 3: True}
 tsp_held_karp([[0, 1, 2], [1, 0, 1], [2, 1, 0]])   # (4, [0, 2, 1, 0])
 subset_sum_meet_in_middle([3, 34, 4, 12, 5, 2], 9)  # [4, 5]
+set_cover_greedy(4, [[0, 1], [2, 3], [1, 2]])      # [0, 1] (indices of chosen subsets)
+max_independent_set(4, [(0, 1), (1, 2), (2, 3)])  # [0, 2]
+hamiltonian_cycle(3, [(0, 1), (1, 2), (2, 0)])    # [0, 1, 2, 0]
+sat3_to_independent_set([[1, 2, 3], [-1, 2, -3]])  # (n, edges, k): satisfiable iff graph has an independent set of size k
 ```
 
 Command line:
@@ -121,6 +137,8 @@ python -m nplab sat problem.cnf              # DPLL on a DIMACS file (add --loca
 python -m nplab tsp --n 12 --seed 3          # nearest neighbor vs 2-opt vs optimal
 python -m nplab subset-sum 3 34 4 12 5 2 --target 9
 ```
+
+Requires Python 3.10+ (the tested CI matrix: 3.10 to 3.13).
 
 SAT uses DIMACS-style clauses: `3` is x3, `-3` is NOT x3.
 
@@ -133,6 +151,7 @@ pytest -q --cov=nplab          # with coverage (CI reports term-missing)
 ruff check nplab tests benchmarks   # lint (runs in CI)
 mypy nplab                          # type check (runs in CI)
 python benchmarks/run.py       # regenerates the charts in docs/
+python benchmarks/families_benchmark.py   # structured SAT families, cross-checked
 python benchmarks/verify.py    # backtest: exact solvers agree, solutions are valid, heuristics stay in bounds
 python benchmarks/ai_benchmark.py   # learned components vs classical baselines (add --quick for a fast run)
 ```
@@ -154,3 +173,13 @@ What the charts show: exact brute force hits a wall at roughly 20 variables, 10 
 ## License
 
 MIT
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pre-commit install            # ruff, mypy and hygiene hooks on each commit
+python -m build && twine check dist/*   # packaging check; np-lab is not published to PyPI
+```
+
+CI runs lint, types, tests with coverage (the summary appears on each run's page), the benchmarks and a package build on Python 3.10 to 3.13.

@@ -1,9 +1,10 @@
 import random
+
 from nplab import *
 
 
 def sat_ok(clauses, a):
-    return all(any(a[abs(l)] == (l > 0) for l in c) for c in clauses)
+    return all(any(a[abs(lit)] == (lit > 0) for lit in c) for c in clauses)
 
 
 def rand_cnf(n, m, rng):
@@ -33,7 +34,7 @@ def test_tsp_exact_agree():
     rng = random.Random(2)
     for n in range(2, 8):
         d = rand_d(n, rng)
-        cb, tb = tsp_brute_force(d)
+        cb, _tb = tsp_brute_force(d)
         ch, th = tsp_held_karp(d)
         assert cb == ch
         assert sorted(th[:-1]) == list(range(n)) and th[0] == th[-1] == 0

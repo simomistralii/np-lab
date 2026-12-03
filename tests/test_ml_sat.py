@@ -4,9 +4,17 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-from nplab import brute_force_sat, dpll, check_sat, random_ksat
-from nplab.ml import (MLP, Standardizer, SolverSelector, sat_features, dpll_counted,
-                      walksat_counted, strategy_costs, evaluate_selector)
+from nplab import brute_force_sat, check_sat, dpll, random_ksat
+from nplab.ml import (
+    MLP,
+    SolverSelector,
+    Standardizer,
+    dpll_counted,
+    evaluate_selector,
+    sat_features,
+    strategy_costs,
+    walksat_counted,
+)
 from nplab.ml.sat_select import FEATURE_NAMES, random_instance
 
 

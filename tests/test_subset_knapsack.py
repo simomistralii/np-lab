@@ -2,9 +2,16 @@ import random
 
 import pytest
 
-from nplab import (subset_sum_brute_force, subset_sum_dp, subset_sum_meet_in_middle,
-                   subset_sum_count, is_valid_subset, knapsack_brute_force, knapsack_dp,
-                   knapsack_greedy)
+from nplab import (
+    is_valid_subset,
+    knapsack_brute_force,
+    knapsack_dp,
+    knapsack_greedy,
+    subset_sum_brute_force,
+    subset_sum_count,
+    subset_sum_dp,
+    subset_sum_meet_in_middle,
+)
 
 
 @pytest.mark.parametrize("seed", range(30))

@@ -10,10 +10,15 @@ what to read into (and out of) their running times.
   with unit propagation only and first-literal branching.
 - `dpll`: the same skeleton plus pure-literal elimination and Jeroslow-Wang
   branching (score literals by 2^-clause-length, branch on the best variable).
-  Modern solvers go much further (CDCL: conflict-driven clause learning, VSIDS,
-  restarts, watched literals); those are out of scope here but DPLL with good
-  branching already beats brute force by orders of magnitude on structured
-  formulas.
+  DPLL with good branching already beats brute force by orders of magnitude
+  on structured formulas.
+- `cdcl`: conflict-driven clause learning. On a conflict it derives the
+  first-UIP clause by resolving along the implication graph, adds it to the
+  formula (it is implied by the formula, so answers stay correct), and jumps
+  back to the second-highest decision level in that clause. Branching uses an
+  activity score bumped on conflicts, with phase saving. Real solvers add
+  watched literals, restarts and clause deletion; this one omits them, so it
+  is complete but slow in pure Python (slower than `dpll` on pigeonhole).
 - `walksat`: local search. INCOMPLETE: when it returns None it only means
   "found nothing within the flip budget", never that the formula is
   unsatisfiable. When it returns an assignment, that assignment is real.

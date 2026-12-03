@@ -9,14 +9,50 @@ import random
 import sys
 from itertools import combinations
 
-from nplab import (brute_force_sat, dpll, walksat, check_sat, random_ksat, count_models,
-                   tsp_held_karp, tsp_brute_force, tsp_nearest_neighbor, tsp_two_opt,
-                   random_euclidean, mst_lower_bound, is_valid_tour, tour_cost,
-                   subset_sum_brute_force, subset_sum_dp, subset_sum_meet_in_middle,
-                   subset_sum_count, is_valid_subset, knapsack_brute_force, knapsack_dp,
-                   knapsack_greedy, vertex_cover_brute_force, vertex_cover_2approx,
-                   is_vertex_cover, graph_coloring, chromatic_number, is_proper_coloring,
-                   max_clique, max_clique_brute_force)
+from nplab import (
+    brute_force_sat,
+    check_sat,
+    chromatic_number,
+    count_models,
+    cover_iff_independent,
+    dpll,
+    dpll_basic,
+    graph_coloring,
+    greedy_approx_bound,
+    hamiltonian_cycle,
+    is_hamiltonian_cycle,
+    is_independent_set,
+    is_proper_coloring,
+    is_set_cover,
+    is_valid_subset,
+    is_valid_tour,
+    is_vertex_cover,
+    knapsack_brute_force,
+    knapsack_dp,
+    knapsack_greedy,
+    max_clique,
+    max_clique_brute_force,
+    max_independent_set,
+    max_independent_set_brute_force,
+    mst_lower_bound,
+    random_euclidean,
+    random_ksat,
+    sat3_to_independent_set,
+    set_cover_brute_force,
+    set_cover_greedy,
+    subset_sum_brute_force,
+    subset_sum_count,
+    subset_sum_dp,
+    subset_sum_meet_in_middle,
+    tour_cost,
+    tsp_brute_force,
+    tsp_held_karp,
+    tsp_nearest_neighbor,
+    tsp_two_opt,
+    vertex_cover_2approx,
+    vertex_cover_brute_force,
+    walksat,
+)
 
 
 def main():
@@ -36,6 +72,7 @@ def main():
         f = random_ksat(n, int(n * (2 + (s % 5))), seed=s)  # ratios 2..6 cross the phase transition
         b, d = brute_force_sat(f), dpll(f)
         check("sat agree", (b is None) == (d is None), f"seed {s}")
+        check("dpll_basic agree", (b is None) == (dpll_basic(f) is None), f"seed {s}")
         if d is not None:
             check("dpll valid", check_sat(f, d), f"seed {s}")
             sat_n += 1
@@ -64,8 +101,8 @@ def main():
         if opt:
             ratios_nn.append(nn[0] / opt)
             ratios_2o.append(two[0] / opt)
-    rows.append(("TSP", N, f"avg ratio to optimum: nearest neighbor {sum(ratios_nn)/len(ratios_nn):.3f}, "
-                           f"2-opt {sum(ratios_2o)/len(ratios_2o):.3f}"))
+    rows.append(("TSP", N, (f"avg ratio to optimum: nearest neighbor {sum(ratios_nn)/len(ratios_nn):.3f}, "
+                            f"2-opt {sum(ratios_2o)/len(ratios_2o):.3f}")))
 
     # Subset sum
     for s in range(N):
@@ -106,6 +143,42 @@ def main():
         check("coloring", col is not None and is_proper_coloring(edges, col), f"seed {s}")
         check("coloring tight", k == 1 or graph_coloring(n, edges, k - 1) is None, f"seed {s}")
     rows.append(("Graphs", N, "vertex cover (exact + 2-approx), max clique, coloring"))
+
+    # Independent set + Hamiltonian cycle
+    for s in range(N):
+        rng = random.Random(s)
+        n = rng.randint(0, 10)
+        edges = [e for e in combinations(range(n), 2) if rng.random() < 0.45]
+        a, b = max_independent_set(n, edges), max_independent_set_brute_force(n, edges)
+        check("indep agree", len(a) == len(b), f"seed {s}")
+        check("indep valid", is_independent_set(edges, a), f"seed {s}")
+        cyc = hamiltonian_cycle(n, edges)
+        check("hamilton valid", cyc is None or is_hamiltonian_cycle(n, edges, cyc), f"seed {s}")
+        check("cover<->indep", cover_iff_independent(n, edges, [v for v in range(n) if v % 2 == 0]),
+              f"seed {s}")
+    rows.append(("Indep. set + Hamilton", N, "cross-checked against brute force and complement clique"))
+
+    # Set cover
+    for s in range(N):
+        rng = random.Random(s)
+        u = rng.randint(1, 9)
+        m = rng.randint(1, 8)
+        subs = [sorted({rng.randrange(u) for _ in range(rng.randint(1, u))}) for _ in range(m)]
+        exact, greedy = set_cover_brute_force(u, subs), set_cover_greedy(u, subs)
+        check("cover agree", (exact is None) == (greedy is None), f"seed {s}")
+        if exact is not None:
+            check("cover valid", is_set_cover(u, subs, greedy), f"seed {s}")
+            check("cover bound", len(greedy) <= len(exact) * greedy_approx_bound(u, subs) + 1e-9,
+                  f"seed {s}")
+    rows.append(("Set cover", N, "exact vs greedy, greedy inside proven ln(n) bound"))
+
+    # Reduction: 3-SAT -> independent set
+    for s in range(N // 2):
+        f = random_ksat(3 + s % 4, 2 + s % 5, k=3, seed=s)
+        gn, redges, k = sat3_to_independent_set(f)
+        sat = brute_force_sat(f) is not None
+        check("sat3->indep", (len(max_independent_set(gn, redges)) >= k) == sat, f"seed {s}")
+    rows.append(("Reduction 3SAT->IS", N // 2, "satisfiability matches independent-set answer"))
 
     w = max(len(r[0]) for r in rows)
     print(f"{'problem':<{w}}  instances  result")

@@ -1,11 +1,25 @@
 """0/1 knapsack. Items are (weight, value) pairs with non-negative ints.
 Exact solvers return (best_value, chosen_indices)."""
+from __future__ import annotations
+
+from collections.abc import Sequence
 from itertools import combinations
 
+Item = tuple[int, int]
 
-def knapsack_brute_force(items, capacity):
+
+def _validate(items: Sequence[Item], capacity: int) -> None:
+    if capacity < 0:
+        raise ValueError("capacity must be non-negative")
+    for w, v in items:
+        if w < 0 or v < 0:
+            raise ValueError("item weights and values must be non-negative")
+
+
+def knapsack_brute_force(items: Sequence[Item], capacity: int) -> tuple[int, list[int]]:
     """O(2^n) exact."""
-    best = (0, [])
+    _validate(items, capacity)
+    best: tuple[int, list[int]] = (0, [])
     for r in range(len(items) + 1):
         for idx in combinations(range(len(items)), r):
             w = sum(items[i][0] for i in idx)
@@ -15,8 +29,11 @@ def knapsack_brute_force(items, capacity):
     return best
 
 
-def knapsack_dp(items, capacity):
-    """Pseudo-polynomial O(n * capacity) exact."""
+def knapsack_dp(items: Sequence[Item], capacity: int) -> tuple[int, list[int]]:
+    """Pseudo-polynomial O(n * capacity) exact: the running time depends on the
+    *value* of the capacity, not the bit length of the input, so this does not
+    place knapsack in P."""
+    _validate(items, capacity)
     n = len(items)
     table = [[0] * (capacity + 1) for _ in range(n + 1)]
     for i, (w, v) in enumerate(items, 1):
@@ -32,10 +49,13 @@ def knapsack_dp(items, capacity):
     return table[n][capacity], sorted(chosen)
 
 
-def knapsack_greedy(items, capacity):
+def knapsack_greedy(items: Sequence[Item], capacity: int) -> tuple[int, list[int]]:
     """Heuristic: take items by value/weight ratio, then compare with the best single
-    item. Gives at least half of the optimum."""
-    order = sorted(range(len(items)), key=lambda i: items[i][1] / items[i][0] if items[i][0] else float("inf"), reverse=True)
+    item. Gives at least half of the optimum (standard 1/2-approximation)."""
+    _validate(items, capacity)
+    order = sorted(range(len(items)),
+                   key=lambda i: items[i][1] / items[i][0] if items[i][0] else float("inf"),
+                   reverse=True)
     w = v = 0
     chosen = []
     for i in order:

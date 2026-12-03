@@ -3,9 +3,16 @@ from itertools import combinations
 
 import pytest
 
-from nplab import (vertex_cover_brute_force, vertex_cover_2approx, is_vertex_cover,
-                   graph_coloring, chromatic_number, is_proper_coloring, max_clique,
-                   max_clique_brute_force)
+from nplab import (
+    chromatic_number,
+    graph_coloring,
+    is_proper_coloring,
+    is_vertex_cover,
+    max_clique,
+    max_clique_brute_force,
+    vertex_cover_2approx,
+    vertex_cover_brute_force,
+)
 
 
 def rand_graph(seed, n_max=9, p=0.4):

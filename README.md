@@ -6,6 +6,8 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 
 > **np-lab does not solve P vs NP.** It is an open problem (Clay Millennium Prize, 1 million USD). This repo shows *why* it is hard, with code you can run.
 
+Install: `pip install np-hard-lab` (the import name is `nplab`; the name `np-lab` is blocked on PyPI because it is too similar to an existing project).
+
 ## P vs NP in one minute
 
 - **P**: problems a computer can *solve* in polynomial time (sorting, shortest path).
@@ -69,7 +71,7 @@ More depth: [docs/p-vs-np.md](docs/p-vs-np.md), [docs/algorithms.md](docs/algori
 
 ## v0.3: AI-assisted solvers (`nplab.ml`)
 
-Two small learned components, pure numpy (`pip install "np-lab[ml]"`), each compared against honest baselines on held-out instances. **They do not change what is computable.** The exact solvers are still exponential in the worst case, and a learned model that picks a solver or ranks edges is a heuristic, not a proof of anything about P vs NP.
+Two small learned components, pure numpy (`pip install "np-hard-lab[ml]"`), each compared against honest baselines on held-out instances. **They do not change what is computable.** The exact solvers are still exponential in the worst case, and a learned model that picks a solver or ranks edges is a heuristic, not a proof of anything about P vs NP.
 
 **Learned SAT solver selection.** An MLP looks at cheap features of a formula (size, clause/variable ratio, clause lengths, literal balance) and chooses between DPLL and WalkSAT-then-DPLL. Correctness never depends on the model: SAT answers are verified and UNSAT only comes from complete DPLL. Cost is counted in deterministic steps (search nodes, flips), not seconds.
 
@@ -179,7 +181,7 @@ MIT
 ```bash
 pip install -e ".[dev]"
 pre-commit install            # ruff, mypy and hygiene hooks on each commit
-python -m build && twine check dist/*   # packaging check; np-lab is not published to PyPI
+python -m build && twine check dist/*   # packaging check; published on PyPI as `np-hard-lab`
 ```
 
 CI runs lint, types, tests with coverage (the summary appears on each run's page), the benchmarks and a package build on Python 3.10 to 3.13.

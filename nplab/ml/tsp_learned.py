@@ -10,7 +10,13 @@ plain distance. The learned model has to beat that to be worth anything.
 Tours are always valid; the model only affects quality."""
 import numpy as np
 
-from ..tsp import tsp_held_karp, tsp_two_opt, tour_cost, random_euclidean, mst_lower_bound
+from ..tsp import (
+    mst_lower_bound,
+    random_euclidean,
+    tour_cost,
+    tsp_held_karp,
+    tsp_two_opt,
+)
 from .model import MLP, Standardizer
 
 K = 5
@@ -86,16 +92,16 @@ def build_tour(d, edge_order):
         path.append(nxt)
         prev, cur = cur, nxt
     k = path.index(0)
-    path = path[k:] + path[:k]
+    path = [*path[k:], *path[:k]]
     if n > 2 and path[1] > path[-1]:
-        path = [0] + path[1:][::-1]
-    return path + [0]
+        path = [0, *path[1:][::-1]]
+    return [*path, 0]
 
 
 def tsp_greedy_edge(d):
     """Classic greedy-edge heuristic: shortest edges first. Baseline for the learned model."""
     n = len(d)
-    order = sorted(((d[i][j], i, j) for i in range(n) for j in range(i + 1, n)))
+    order = sorted((d[i][j], i, j) for i in range(n) for j in range(i + 1, n))
     tour = build_tour(d, [(i, j) for _, i, j in order])
     return tour_cost(d, tour), tour
 

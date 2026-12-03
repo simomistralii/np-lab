@@ -2,8 +2,18 @@
 import argparse
 import sys
 
-from . import (parse_dimacs, dpll, walksat, check_sat, random_euclidean, tsp_held_karp,
-               tsp_nearest_neighbor, tsp_two_opt, subset_sum_meet_in_middle, subset_sum_dp)
+from . import (
+    check_sat,
+    dpll,
+    parse_dimacs,
+    random_euclidean,
+    subset_sum_dp,
+    subset_sum_meet_in_middle,
+    tsp_held_karp,
+    tsp_nearest_neighbor,
+    tsp_two_opt,
+    walksat,
+)
 
 
 def main(argv=None):
@@ -11,7 +21,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sat", help="solve a DIMACS CNF file")
     s.add_argument("file")
-    s.add_argument("--local-search", action="store_true", help="use WalkSAT (incomplete)")
+    s.add_argument("--local-search", action="store_true", help="use WalkSAT (incomplete: UNKNOWN does not prove UNSAT)")
     t = sub.add_parser("tsp", help="random Euclidean TSP")
     t.add_argument("--n", type=int, default=10)
     t.add_argument("--seed", type=int, default=0)

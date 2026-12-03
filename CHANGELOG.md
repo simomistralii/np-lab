@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 (2026-12-03)
+
+- `nplab.cdcl`: a small complete CDCL SAT solver (first-UIP clause learning,
+  backjumping, activity heuristic, phase saving), cross-checked against
+  brute force and DPLL. Teaching-sized: no restarts or clause deletion, and
+  slower than `dpll` on pigeonhole formulas in pure Python.
+- `nplab.families`: structured instances with known answers (pigeonhole,
+  XOR chains, planted k-SAT, path/cycle/complete/bipartite/grid/Petersen
+  graphs) and `benchmarks/families_benchmark.py`.
+- `examples/`: three scripts and a notebook, run by the test suite.
+- Packaging: PyPI metadata, `py.typed`, `requires-python >= 3.10` (matches
+  the tested CI matrix), CI builds the package and runs `twine check`.
+  Nothing is published to PyPI.
+- `.pre-commit-config.yaml` (ruff, mypy, hygiene hooks); CI coverage summary
+  in the job summary.
+- README feature tables and usage examples now cover set cover, independent
+  set, Hamiltonian cycle and reductions.
+
 ## 0.4.0 (2026-12-03)
 
 - Full type annotations across the package (mypy clean) and ruff linting in CI.

@@ -1,4 +1,4 @@
-"""Exact vs heuristic TSP, and the learned scorer (needs numpy: pip install "np-lab[ml]").
+"""Exact vs heuristic TSP, and the learned scorer (needs numpy: pip install "np-hard-lab[ml]").
 
     python examples/03_tsp_and_ml.py
 """

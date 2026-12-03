@@ -1,10 +1,25 @@
 """Time exact vs smarter solvers and plot the growth. Run: python benchmarks/run.py"""
-import random, time, os, sys
+import os
+import random
+import sys
+import time
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from nplab import *
+
+from nplab import (
+    brute_force_sat,
+    dpll,
+    subset_sum_brute_force,
+    subset_sum_dp,
+    subset_sum_meet_in_middle,
+    tsp_brute_force,
+    tsp_held_karp,
+    tsp_nearest_neighbor,
+)
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs")
 os.makedirs(OUT, exist_ok=True)
@@ -12,7 +27,9 @@ LIMIT = 2.0  # stop growing a solver once it takes longer than this (seconds)
 
 
 def timeit(f, *a):
-    t = time.perf_counter(); f(*a); return time.perf_counter() - t
+    t = time.perf_counter()
+    f(*a)
+    return time.perf_counter() - t
 
 
 def sweep(solvers, make, sizes):
@@ -34,9 +51,15 @@ def plot(res, title, xlabel, fname):
     plt.figure(figsize=(7, 4.5))
     for name, pts in res.items():
         plt.plot(*zip(*pts), marker="o", label=name)
-    plt.yscale("log"); plt.xlabel(xlabel); plt.ylabel("seconds (log scale)")
-    plt.title(title); plt.grid(True, alpha=.3); plt.legend(); plt.tight_layout()
-    plt.savefig(os.path.join(OUT, fname), dpi=130); plt.close()
+    plt.yscale("log")
+    plt.xlabel(xlabel)
+    plt.ylabel("seconds (log scale)")
+    plt.title(title)
+    plt.grid(True, alpha=.3)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUT, fname), dpi=130)
+    plt.close()
 
 
 rng = random.Random(0)

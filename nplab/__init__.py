@@ -10,7 +10,7 @@ from .graph import (vertex_cover_brute_force, vertex_cover_2approx, is_vertex_co
                     graph_coloring, chromatic_number, is_proper_coloring,
                     max_clique, max_clique_brute_force)
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "brute_force_sat", "dpll", "walksat", "count_models", "check_sat", "random_ksat",

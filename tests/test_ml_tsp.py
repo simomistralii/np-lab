@@ -4,9 +4,20 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-from nplab import (tsp_held_karp, tsp_nearest_neighbor, tsp_two_opt, tour_cost, is_valid_tour,
-                   mst_lower_bound, random_euclidean)
-from nplab.ml import LearnedTSP, tsp_greedy_edge, build_tour, edge_features, evaluate_tsp
+from nplab import (
+    is_valid_tour,
+    mst_lower_bound,
+    random_euclidean,
+    tour_cost,
+    tsp_held_karp,
+)
+from nplab.ml import (
+    LearnedTSP,
+    build_tour,
+    edge_features,
+    evaluate_tsp,
+    tsp_greedy_edge,
+)
 
 
 @pytest.fixture(scope="module")

@@ -8,10 +8,11 @@ ever reported by the complete DPLL solver. The model only affects speed.
 Cost is counted in deterministic steps (DPLL search nodes, WalkSAT flips), not seconds,
 so results are reproducible. It is an approximation of real running time."""
 import random
+from typing import ClassVar
 
 import numpy as np
 
-from ..sat import check_sat, random_ksat, _num_vars
+from ..sat import _num_vars, check_sat, random_ksat
 from .model import MLP, Standardizer
 
 WALKSAT_FLIPS = 300
@@ -23,17 +24,17 @@ def features(clauses):
     """Cheap numeric features of a CNF formula."""
     n = max(_num_vars(clauses), 1)
     m = max(len(clauses), 1)
-    lits = [l for c in clauses for l in c]
+    lits = [lit for c in clauses for lit in c]
     occ = np.zeros(n + 1)
     pos = np.zeros(n + 1)
     neg = np.zeros(n + 1)
-    for l in lits:
-        occ[abs(l)] += 1
-        (pos if l > 0 else neg)[abs(l)] += 1
+    for lit in lits:
+        occ[abs(lit)] += 1
+        (pos if lit > 0 else neg)[abs(lit)] += 1
     used = occ[1:] > 0
     pure = ((pos[1:] == 0) | (neg[1:] == 0)) & used
     return [float(n), float(len(clauses)), len(clauses) / n,
-            len(lits) / m, (sum(1 for l in lits if l > 0) / len(lits)) if lits else 0.5,
+            len(lits) / m, (sum(1 for lit in lits if lit > 0) / len(lits)) if lits else 0.5,
             float(occ[1:].std() / max(occ[1:].mean(), 1e-9)), float(occ.max()),
             sum(1 for c in clauses if len(c) <= 2) / m,
             float(pure.sum() / max(used.sum(), 1))]
@@ -50,7 +51,7 @@ def dpll_counted(clauses):
         for c in cls:
             if lit in c:
                 continue
-            r = [l for l in c if l != -lit]
+            r = [x for x in c if x != -lit]
             if not r:
                 return None
             out.append(r)
@@ -90,7 +91,8 @@ def walksat_counted(clauses, max_flips=WALKSAT_FLIPS, p=0.4, seed=0):
     if not clauses:
         return {v: False for v in range(1, n + 1)}, 0
     a = {v: rng.random() < 0.5 for v in range(1, n + 1)}
-    sat = lambda c: any(a[abs(l)] == (l > 0) for l in c)
+    def sat(c):
+        return any(a[abs(lit)] == (lit > 0) for lit in c)
     for flips in range(max_flips + 1):
         unsat = [c for c in clauses if not sat(c)]
         if not unsat:
@@ -106,7 +108,7 @@ def walksat_counted(clauses, max_flips=WALKSAT_FLIPS, p=0.4, seed=0):
                 k = sum(1 for cl in clauses if not sat(cl))
                 a[var] = not a[var]
                 return k
-            v = min((abs(l) for l in c), key=broken)
+            v = min((abs(lit) for lit in c), key=broken)
         a[v] = not a[v]
     return None, max_flips
 
@@ -125,7 +127,7 @@ def random_instance(rng):
     n = rng.randint(10, 28)
     k = rng.choice([3, 3, 3, 4])
     ratio = rng.uniform(1.5, 7.0) * (3 / k) * 1.0
-    m = max(2, int(round(ratio * n)))
+    m = max(2, round(ratio * n))
     return random_ksat(n, m, k, seed=rng.randrange(10 ** 9))
 
 
@@ -144,10 +146,10 @@ def make_dataset(count, seed=0):
 class SolverSelector:
     """Learned chooser between 'dpll' and 'walksat'."""
 
-    NAMES = ["dpll", "walksat"]
+    NAMES: ClassVar[list[str]] = ["dpll", "walksat"]
 
     def fit(self, count=600, seed=0, epochs=200):
-        X, y, costs = make_dataset(count, seed)
+        X, y, _costs = make_dataset(count, seed)
         self.scaler = Standardizer().fit(X)
         self.model = MLP([X.shape[1], 16, 2], seed=seed)
         self.final_loss = self.model.fit(self.scaler.transform(X), y, epochs=epochs, lr=0.01, seed=seed)

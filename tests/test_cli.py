@@ -25,5 +25,5 @@ def test_cli_tsp_and_subset_sum(capsys):
 
 def test_module_entry_point():
     r = subprocess.run([sys.executable, "-m", "nplab", "subset-sum", "1", "2", "3", "--target", "5"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     assert r.returncode == 0 and "subset" in r.stdout

@@ -3,13 +3,21 @@ import random
 
 import pytest
 
-from nplab import (brute_force_sat, dpll, walksat, count_models, check_sat, random_ksat,
-                   parse_dimacs, to_dimacs)
+from nplab import (
+    brute_force_sat,
+    check_sat,
+    count_models,
+    dpll,
+    parse_dimacs,
+    random_ksat,
+    to_dimacs,
+    walksat,
+)
 
 
 def brute_count(clauses, n):
     return sum(
-        all(any(bits[abs(l) - 1] == (l > 0) for l in c) for c in clauses)
+        all(any(bits[abs(lit) - 1] == (lit > 0) for lit in c) for c in clauses)
         for bits in itertools.product([False, True], repeat=n)
     )
 
@@ -57,8 +65,8 @@ def test_random_ksat_shape():
     f = random_ksat(10, 25, k=3, seed=7)
     assert len(f) == 25
     for c in f:
-        assert len(c) == 3 and len({abs(l) for l in c}) == 3
-        assert all(1 <= abs(l) <= 10 for l in c)
+        assert len(c) == 3 and len({abs(lit) for lit in c}) == 3
+        assert all(1 <= abs(lit) <= 10 for lit in c)
     assert f == random_ksat(10, 25, k=3, seed=7)
 
 
@@ -74,7 +82,8 @@ def test_dimacs_parse_comments_and_multiline():
 
 def test_pigeonhole_3_into_2_is_unsat():
     # variable p(i, j) = pigeon i in hole j, i in 1..3, j in 1..2 -> 2*(i-1)+j
-    v = lambda i, j: 2 * (i - 1) + j
+    def v(i, j):
+        return 2 * (i - 1) + j
     f = [[v(i, 1), v(i, 2)] for i in (1, 2, 3)]
     for j in (1, 2):
         for a, b in itertools.combinations((1, 2, 3), 2):

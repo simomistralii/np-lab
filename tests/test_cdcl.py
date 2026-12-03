@@ -60,3 +60,49 @@ def test_xor_chain():
     for n in (2, 5, 8):
         r = cdcl(xor_chain(n, satisfiable=True))
         assert r is not None and check_sat(xor_chain(n, True), r)
+
+
+def test_luby_sequence():
+    from nplab.cdcl import _luby
+
+    assert [_luby(i) for i in range(1, 16)] == [1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8]
+
+
+def test_restarts_and_clause_deletion_fire_and_stay_correct(monkeypatch):
+    # tiny intervals force many restarts and database reductions
+    import importlib
+
+    m = importlib.import_module("nplab.cdcl")
+
+    monkeypatch.setattr(m, "_RESTART_UNIT", 2)
+    monkeypatch.setattr(m, "_REDUCE_FIRST", 5)
+    monkeypatch.setattr(m, "_REDUCE_STEP", 3)
+    seen_deleted = 0
+    for seed in range(40):
+        f = random_ksat(40, 170, seed=seed)
+        r, stats = m.cdcl(f, return_stats=True)
+        seen_deleted += stats["deleted"]
+        assert stats["restarts"] >= 0
+        assert (r is None) == (dpll(f) is None)
+        if r is not None:
+            assert check_sat(f, r)
+    assert seen_deleted > 0
+    res, stats = m.cdcl(pigeonhole(6), return_stats=True)
+    assert res is None and stats["restarts"] > 0 and stats["deleted"] > 0
+
+
+def test_pigeonhole_six_is_fast_and_unsat():
+    import time
+
+    t = time.time()
+    assert cdcl(pigeonhole(6)) is None
+    assert time.time() - t < 5
+
+
+def test_larger_random_agree_with_dpll():
+    for seed in range(8):
+        f = random_ksat(60, 256, seed=100 + seed)
+        r = cdcl(f)
+        assert (r is None) == (dpll(f) is None)
+        if r is not None:
+            assert check_sat(f, r)

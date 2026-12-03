@@ -16,9 +16,12 @@ what to read into (and out of) their running times.
   first-UIP clause by resolving along the implication graph, adds it to the
   formula (it is implied by the formula, so answers stay correct), and jumps
   back to the second-highest decision level in that clause. Branching uses an
-  activity score bumped on conflicts, with phase saving. Real solvers add
-  watched literals, restarts and clause deletion; this one omits them, so it
-  is complete but slow in pure Python (slower than `dpll` on pigeonhole).
+  activity score (VSIDS style, with decay) and phase saving. Propagation uses
+  two watched literals per clause, the search restarts on a Luby schedule, and
+  learned clauses with a high literal block distance (LBD) are periodically
+  deleted so the database stays bounded. It is complete, but it is still pure
+  Python and still exponential in the worst case: pigeonhole formulas need
+  exponentially long resolution proofs whatever the heuristics.
 - `walksat`: local search. INCOMPLETE: when it returns None it only means
   "found nothing within the flip budget", never that the formula is
   unsatisfiable. When it returns an assignment, that assignment is real.

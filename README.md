@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/simomistralii/np-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/simomistralii/np-lab/actions)
 
-A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knapsack, vertex cover, clique, coloring): several solvers per problem, benchmarks, and charts that show where brute force breaks and what smarter algorithms buy you.
+A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knapsack, vertex cover, clique, independent set, coloring, Hamiltonian cycle, set cover): several solvers per problem, reductions between problems, benchmarks, and charts that show where brute force breaks and what smarter algorithms buy you.
 
 > **np-lab does not solve P vs NP.** It is an open problem (Clay Millennium Prize, 1 million USD). This repo shows *why* it is hard, with code you can run.
 
@@ -19,7 +19,8 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 | Problem | Solver | Time | Exact? |
 |---|---|---|---|
 | 3-SAT / SAT | `brute_force_sat` | O(2^n) | yes |
-| | `dpll` (unit propagation + backtracking) | worst case exponential, far faster in practice | yes |
+| | `dpll` (unit propagation + pure-literal elimination + Jeroslow-Wang branching) | worst case exponential, far faster in practice | yes |
+| | `dpll_basic` (unit propagation only, kept for comparison) | worst case exponential | yes |
 | TSP | `tsp_brute_force` | O(n!) | yes |
 | | `tsp_held_karp` (dynamic programming) | O(n^2 2^n) | yes |
 | | `tsp_nearest_neighbor` | O(n^2) | no, heuristic |
@@ -38,8 +39,25 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 | | `vertex_cover_2approx` | O(edges) | no, at most 2x optimum |
 | Clique | `max_clique` (Bron-Kerbosch) / `max_clique_brute_force` | exponential | yes |
 | Coloring | `graph_coloring`, `chromatic_number` (backtracking) | exponential | yes |
+| Independent set | `max_independent_set` (clique on the complement) | exponential | yes |
+| Hamiltonian cycle | `hamiltonian_cycle` (backtracking) | exponential | yes |
+| Set cover | `set_cover_brute_force` | O(2^m) | yes |
+| | `set_cover_greedy` | O(m * n) | no, within ln(n)+1 of optimum |
 
-Note on subset sum DP: it is fast only when the numbers are small. Its running time depends on the *value* of the target, not the bit length of the input, so it does not put the problem in P.
+Note on subset sum and knapsack DP: they are fast only when the numbers are small. Their running time depends on the *value* of the target or capacity, not the bit length of the input, so they are pseudo-polynomial and do not put the problem in P.
+
+Reductions between problems (vertex cover <-> independent set, 3-SAT -> independent set) live in `nplab.reductions`, with tests that the answer is preserved. See [docs/reductions.md](docs/reductions.md).
+
+## Common misconceptions
+
+- **"A fast heuristic means P = NP."** No. Worst-case complexity is about all instances; a heuristic that is fast or usually right (WalkSAT, 2-opt, a learned model) is not a polynomial exact algorithm.
+- **"The subset-sum DP is polynomial."** It is pseudo-polynomial: O(n * target) is exponential in the *bit length* of the target. Subset sum stays NP-complete.
+- **"An approximation solves the problem."** The vertex cover 2-approximation never returns the wrong kind of answer, but it is not exact; a 2x answer is not the optimum.
+- **"NP-hard means unsolvable."** It means no known polynomial algorithm. Small and structured instances solve fine, as this repo shows.
+- **"AI changes complexity classes."** A learned model that picks a solver or ranks edges is a heuristic. It does not change what is computable or any worst-case bound.
+- **"WalkSAT proving UNSAT."** It cannot. `None` from `walksat` means "found nothing in the flip budget", never "unsatisfiable".
+
+More depth: [docs/p-vs-np.md](docs/p-vs-np.md), [docs/algorithms.md](docs/algorithms.md).
 
 ## v0.3: AI-assisted solvers (`nplab.ml`)
 
@@ -110,13 +128,18 @@ SAT uses DIMACS-style clauses: `3` is x3, `-3` is NOT x3.
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                      # solvers cross-checked against each other on random instances
+pytest -q                      # solvers cross-checked against each other, Hypothesis property tests, golden tests, edge cases
+pytest -q --cov=nplab          # with coverage (CI reports term-missing)
+ruff check nplab tests benchmarks   # lint (runs in CI)
+mypy nplab                          # type check (runs in CI)
 python benchmarks/run.py       # regenerates the charts in docs/
 python benchmarks/verify.py    # backtest: exact solvers agree, solutions are valid, heuristics stay in bounds
 python benchmarks/ai_benchmark.py   # learned components vs classical baselines (add --quick for a fast run)
 ```
 
-`benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, or a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy) is broken. It also runs in CI. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.
+CI runs all of this on Python 3.10, 3.11, 3.12 and 3.13.
+
+`benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy, ln(n)+1 for set cover greedy) is broken, or the 3-SAT to independent set reduction changes the answer. It also runs in CI. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.
 
 ## Results
 

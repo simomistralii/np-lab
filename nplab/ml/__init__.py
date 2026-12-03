@@ -1,5 +1,5 @@
 """Learned components (numpy only): SAT solver selection and TSP edge scoring.
-Install with: pip install "np-lab[ml]"."""
+Install with: pip install "np-hard-lab[ml]"."""
 from .model import MLP, Standardizer
 from .sat_select import SolverSelector, dpll_counted, strategy_costs, walksat_counted
 from .sat_select import evaluate as evaluate_selector

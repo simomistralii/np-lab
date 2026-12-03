@@ -2,14 +2,22 @@ import random
 
 import pytest
 
-from nplab import (tsp_brute_force, tsp_held_karp, tsp_nearest_neighbor, tsp_two_opt,
-                   tour_cost, is_valid_tour, mst_lower_bound, random_euclidean)
+from nplab import (
+    is_valid_tour,
+    mst_lower_bound,
+    random_euclidean,
+    tour_cost,
+    tsp_brute_force,
+    tsp_held_karp,
+    tsp_nearest_neighbor,
+    tsp_two_opt,
+)
 
 
 @pytest.mark.parametrize("seed", range(20))
 def test_two_opt_valid_and_not_worse_than_nn(seed):
     d = random_euclidean(9, seed)
-    nn_cost, nn_tour = tsp_nearest_neighbor(d)
+    nn_cost, _nn_tour = tsp_nearest_neighbor(d)
     cost, tour = tsp_two_opt(d)
     assert is_valid_tour(d, tour)
     assert tour_cost(d, tour) == cost
@@ -51,7 +59,7 @@ def test_is_valid_tour():
     assert is_valid_tour(d, [0, 1, 2, 3, 0])
     assert not is_valid_tour(d, [0, 1, 2, 0])
     assert not is_valid_tour(d, [0, 1, 1, 3, 0])
-    assert not is_valid_tour(d, [1, 0, 2, 3, 1][:4] + [0])
+    assert not is_valid_tour(d, [*[1, 0, 2, 3, 1][:4], 0])
 
 
 def test_random_euclidean_properties():

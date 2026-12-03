@@ -8,6 +8,8 @@
   cross-checked against brute force and DPLL, including runs with restarts and
   deletion forced on. Pigeonhole with 6 holes: about 0.06 s (was about 0.4 s).
   Still pure Python and exponential in the worst case.
+- First PyPI release. Distribution name is `np-hard-lab` (PyPI rejects `np-lab` as too
+  similar to the existing `nplab`); the import name stays `nplab`.
 
 ## 0.5.0 (2026-12-03)
 

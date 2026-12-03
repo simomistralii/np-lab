@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "np-lab"
-version = "0.3.0"
+version = "0.4.0"
 description = "Small, tested solvers and benchmarks for classic NP-hard problems (SAT, TSP, subset sum, knapsack, graph problems)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 
 [project.optional-dependencies]
-dev = ["pytest", "matplotlib", "numpy"]
+dev = ["pytest", "hypothesis", "pytest-cov", "matplotlib", "numpy", "ruff", "mypy"]
 ml = ["numpy"]
 
 [project.scripts]
@@ -19,3 +19,18 @@ nplab = "nplab.__main__:main"
 
 [tool.setuptools]
 packages = ["nplab", "nplab.ml"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B", "RUF", "ISC"]
+
+[tool.ruff.lint.per-file-ignores]
+# tests import the public API with * on purpose; benchmarks insert sys.path first
+"tests/**" = ["F403", "F405", "E402"]  # E402: pytest.importorskip pattern
+"benchmarks/**" = ["E402"]
+
+[tool.mypy]
+mypy_path = "."
+ignore_missing_imports = true

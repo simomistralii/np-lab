@@ -4,26 +4,52 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "np-lab"
-version = "0.4.0"
+version = "0.5.0"
 description = "Small, tested solvers and benchmarks for classic NP-hard problems (SAT, TSP, subset sum, knapsack, graph problems)."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
+authors = [{name = "Simo Ka"}]
+keywords = ["sat", "tsp", "np-hard", "complexity", "education", "algorithms"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Education",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Education",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Typing :: Typed",
+]
 license = {text = "MIT"}
 
+[project.urls]
+Homepage = "https://github.com/simomistralii/np-lab"
+Issues = "https://github.com/simomistralii/np-lab/issues"
+Changelog = "https://github.com/simomistralii/np-lab/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
-dev = ["pytest", "hypothesis", "pytest-cov", "matplotlib", "numpy", "ruff", "mypy"]
+dev = ["build", "twine", "pre-commit", "pytest", "hypothesis", "pytest-cov", "matplotlib", "numpy", "ruff", "mypy"]
 ml = ["numpy"]
 
 [project.scripts]
 nplab = "nplab.__main__:main"
 
+[tool.setuptools.package-data]
+nplab = ["py.typed"]
+
 [tool.setuptools]
 packages = ["nplab", "nplab.ml"]
 
 [tool.ruff]
+extend-exclude = ["*.ipynb"]
 line-length = 110
 
 [tool.ruff.lint]
+# zip() strictness/pairwise are style rules, not correctness: lengths are equal by construction
+ignore = ["B905", "RUF007"]
 select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B", "RUF", "ISC"]
 
 [tool.ruff.lint.per-file-ignores]

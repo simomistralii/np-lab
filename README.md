@@ -20,7 +20,7 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 |---|---|---|---|
 | 3-SAT / SAT | `brute_force_sat` | O(2^n) | yes |
 | | `dpll` (unit propagation + pure-literal elimination + Jeroslow-Wang branching) | worst case exponential, far faster in practice | yes |
-| | `cdcl` (clause learning, first-UIP, backjumping; teaching-sized) | worst case exponential | yes |
+| | `cdcl` (first-UIP clause learning, watched literals, restarts, clause deletion; pure Python) | worst case exponential | yes |
 | | `dpll_basic` (unit propagation only, kept for comparison) | worst case exponential | yes |
 | | `walksat` (local search) | incomplete, can miss solutions | no, can fail on SAT; never wrong when it answers |
 | | `count_models` (#SAT) | exponential | yes |
@@ -50,7 +50,7 @@ Reductions between problems (vertex cover <-> independent set, 3-SAT -> independ
 
 ## Structured instance families
 
-`nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` here is a small pure-Python version without restarts or clause deletion, and it is slower than `dpll` on pigeonhole formulas. It exists to show clause learning, not to beat the other solvers.
+`nplab.families` has instances with provable answers, which behave unlike random ones: `pigeonhole(h)` (always UNSAT, hard for resolution-based solvers), `xor_chain(n)`, `planted_ksat(n, m)` (SAT by construction), and path, cycle, complete, complete bipartite, grid and Petersen graphs with known chromatic number, independence number and Hamiltonicity. `python benchmarks/families_benchmark.py` cross-checks every solver on them. Honest note: `cdcl` is a pure-Python CDCL (watched literals, Luby restarts, LBD-based clause deletion). It is complete and cross-checked against brute force and `dpll`, but it is still exponential in the worst case (pigeonhole needs exponentially long resolution proofs) and far slower than compiled solvers such as MiniSat or CaDiCaL.
 
 ## Examples
 

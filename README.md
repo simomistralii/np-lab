@@ -53,9 +53,9 @@ python benchmarks/run.py       # regenerates the charts in docs/
 
 Log-scale runtime vs size (each solver stops once a run takes over 2 seconds).
 
-![SAT](docs/sat.png)
-![TSP](docs/tsp.png)
-![Subset sum](docs/subset_sum.png)
+![SAT](docs/1-sat.png)
+![TSP](docs/2-tsp.png)
+![Subset sum](docs/3-subset_sum.png)
 
 What the charts show: exact brute force hits a wall at roughly 20 variables, 10 cities or 30 numbers. DPLL, Held-Karp and meet-in-the-middle push that wall out, but they are still exponential, so they hit a wall too. The nearest neighbor heuristic scales easily but gives up optimality. Timings depend on your machine.
 

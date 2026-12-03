@@ -41,6 +41,51 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 
 Note on subset sum DP: it is fast only when the numbers are small. Its running time depends on the *value* of the target, not the bit length of the input, so it does not put the problem in P.
 
+## v0.3: AI-assisted solvers (`nplab.ml`)
+
+Two small learned components, pure numpy (`pip install "np-lab[ml]"`), each compared against honest baselines on held-out instances. **They do not change what is computable.** The exact solvers are still exponential in the worst case, and a learned model that picks a solver or ranks edges is a heuristic, not a proof of anything about P vs NP.
+
+**Learned SAT solver selection.** An MLP looks at cheap features of a formula (size, clause/variable ratio, clause lengths, literal balance) and chooses between DPLL and WalkSAT-then-DPLL. Correctness never depends on the model: SAT answers are verified and UNSAT only comes from complete DPLL. Cost is counted in deterministic steps (search nodes, flips), not seconds.
+
+```python
+from nplab.ml import SolverSelector
+sel = SolverSelector().fit()
+assignment, strategy, steps = sel.solve(clauses)
+```
+
+**Learned TSP edge scoring.** An MLP trained on tiny instances (optimal tours via Held-Karp) predicts which edges belong in an optimal tour; tours are built greedily from those scores, optionally polished with 2-opt. The baseline that matters is plain greedy-edge (shortest edges first).
+
+```python
+from nplab.ml import LearnedTSP
+m = LearnedTSP().fit()
+cost, tour = m.solve(dist_matrix, polish=True)
+```
+
+### Results (`python benchmarks/ai_benchmark.py`, held-out instances, default seeds)
+
+Learned SAT selector, random 3/4-SAT with 10-28 variables:
+
+| strategy | total steps |
+|---|---|
+| always DPLL | 4650 |
+| always WalkSAT (DPLL fallback) | 35644 |
+| learned selector | 4616 |
+| oracle (best per instance) | 3467 |
+
+The selector picks the cheapest strategy on 89% of formulas, but beats always-DPLL by only about 1% in total steps on these small instances. It clearly avoids the costly WalkSAT-then-fallback path on unsatisfiable formulas; there is little else to gain at this size.
+
+Learned TSP (mean excess over optimal for n=10, 12; over the MST lower bound for n=40, so the n=40 gaps overstate the true gap):
+
+| n | nearest neighbor | greedy edge | learned | 2-opt | learned + 2-opt |
+|---|---|---|---|---|---|
+| 10 | 10.3% | 7.6% | 8.0% | 0.9% | 0.6% |
+| 12 | 11.7% | 8.6% | 8.4% | 0.9% | 0.7% |
+| 40 | 47.4% | 37.5% | 44.3% | 27.0% | 26.4% |
+
+Reading this plainly: the learned scorer roughly ties greedy-edge at the sizes it was trained near, and is worse at n=40, where it generalizes badly (trained on n=8 to 11). 2-opt polish does most of the work; starting 2-opt from the learned tour helps only slightly. A fair summary is "works, valid tours, not better than classics yet".
+
+Every claim above is backed by tests (`tests/test_ml_sat.py`, `tests/test_ml_tsp.py`: answers always correct even if the model is forced wrong, tours always valid, never below the optimum or the MST bound, deterministic training) and the benchmark exits non-zero on any correctness failure.
+
 ## Usage
 
 ```python
@@ -64,10 +109,11 @@ SAT uses DIMACS-style clauses: `3` is x3, `-3` is NOT x3.
 ## Tests and benchmarks
 
 ```bash
-pip install -e . pytest matplotlib
+pip install -e ".[dev]"
 pytest -q                      # solvers cross-checked against each other on random instances
 python benchmarks/run.py       # regenerates the charts in docs/
 python benchmarks/verify.py    # backtest: exact solvers agree, solutions are valid, heuristics stay in bounds
+python benchmarks/ai_benchmark.py   # learned components vs classical baselines (add --quick for a fast run)
 ```
 
 `benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, or a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy) is broken. It also runs in CI. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.

@@ -1,4 +1,5 @@
 """np-lab: small, tested solvers for classic NP-hard problems."""
+from .cdcl import cdcl
 from .graph import (
                   chromatic_number,
                   complement_edges,
@@ -57,10 +58,11 @@ from .tsp import (
                   tsp_two_opt,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
                   "brute_force_sat",
+                  "cdcl",
                   "check_sat",
                   "chromatic_number",
                   "complement_edges",

@@ -129,6 +129,7 @@ def _explicit_text(fmt, values):
     ("fmt", "values", "diagonal"),
     [
         ("UPPER_ROW", "5 9\n7", (0, 0, 0)),
+        ("UPPER_DIAG_ROW", "1 5 9\n2 7\n3", (1, 2, 3)),
         ("LOWER_DIAG_ROW", "1\n5 2\n9 7 3", (1, 2, 3)),
         ("LOWER_ROW", "5\n9 7", (0, 0, 0)),
         ("UPPER_COL", "5\n9 7", (0, 0, 0)),
@@ -150,14 +151,21 @@ def test_explicit_triangles_match_full_matrix_and_reserialize(fmt, values, diago
     assert saved.distance_matrix() == full.distance_matrix()
 
 
-@pytest.mark.parametrize(("values", "count"), [("5 9", 2), ("5 9 7 0", 4)])
+@pytest.mark.parametrize(
+    ("fmt", "values", "expected", "count"),
+    [
+        ("UPPER_COL", "5 9", 3, 2),
+        ("UPPER_COL", "5 9 7 0", 3, 4),
+        ("UPPER_DIAG_ROW", "1 5 9\n2 7", 6, 5),
+    ],
+)
 def test_explicit_triangle_wrong_weight_count_names_file_format_and_line(
-    tmp_path, values, count
+    tmp_path, fmt, values, expected, count
 ):
     path = tmp_path / "bad.tsp"
-    path.write_text(_explicit_text("UPPER_COL", values), encoding="utf-8")
+    path.write_text(_explicit_text(fmt, values), encoding="utf-8")
     with pytest.raises(
-        ValueError, match=rf"bad\.tsp: line 6: UPPER_COL needs 3 values, found {count}"
+        ValueError, match=rf"bad\.tsp: line 6: {fmt} needs {expected} values, found {count}"
     ):
         read_tsplib(path)
 
@@ -340,12 +348,8 @@ def test_unsupported_edge_weight_type_is_rejected(weight_type):
         read_tsplib(io.StringIO(text))
 
 
-@pytest.mark.parametrize("fmt", ["UPPER_DIAG_ROW", "SPARSE_WEIGHT_MATRIX"])
-def test_unsupported_explicit_formats_are_rejected_naming_what_is_supported(fmt):
-    text = (
-        f"NAME: sparse\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EXPLICIT\n"
-        f"EDGE_WEIGHT_FORMAT: {fmt}\nEDGE_WEIGHT_SECTION\n0 1 0\n"
-    )
+def test_unsupported_explicit_formats_are_rejected_naming_what_is_supported():
+    text = _explicit_text("SPARSE_WEIGHT_MATRIX", "0 1 0")
     with pytest.raises(ValueError, match=r"supported: .*FULL_MATRIX"):
         read_tsplib(io.StringIO(text))
 

@@ -208,7 +208,85 @@ def test_att_distances_use_the_pseudo_euclidean_formula(tmp_path):
     assert reread.distance_matrix() == matrix
 
 
-@pytest.mark.parametrize("weight_type", ["EUC_3D"])
+def test_euc_3d_distances_use_the_euclidean_formula(tmp_path):
+    text = (
+        "NAME: euc3d\nDIMENSION: 4\nEDGE_WEIGHT_TYPE: EUC_3D\n"
+        "NODE_COORD_SECTION\n1 0 0 0\n2 1 2 2\n3 3 0 4\n4 2 2 1\nEOF\n"
+    )
+    instance = read_tsplib(io.StringIO(text))
+    # nint(sqrt(xd^2 + yd^2 + zd^2)):
+    # (0,0,0)-(1,2,2): sqrt(9) = 3
+    # (0,0,0)-(3,0,4): sqrt(25) = 5
+    # (0,0,0)-(2,2,1): sqrt(9) = 3
+    # (1,2,2)-(3,0,4): sqrt(12) = 3.464 -> 3
+    # (1,2,2)-(2,2,1): sqrt(2) = 1.414 -> 1
+    # (3,0,4)-(2,2,1): sqrt(14) = 3.742 -> 4
+    matrix = [[0, 3, 5, 3], [3, 0, 3, 1], [5, 3, 0, 4], [3, 1, 4, 0]]
+    assert instance.edge_weight_type == "EUC_3D"
+    assert instance.coords == [(0.0, 0.0, 0.0), (1.0, 2.0, 2.0), (3.0, 0.0, 4.0), (2.0, 2.0, 1.0)]
+    assert instance.distance_matrix() == matrix
+
+    target = tmp_path / "euc3d.tsp"
+    write_tsplib(instance, target)
+    assert "1 0 0 0" in target.read_text()
+    reread = read_tsplib(target)
+    assert reread == instance
+    assert reread.coords == instance.coords
+    assert reread.distance_matrix() == matrix
+
+
+def test_euc_3d_nint_rounds_half_up_not_to_even():
+    # sqrt(1.5^2 + 2^2) = 2.5: TSPLIB's nint gives 3, Python's round gives 2.
+    text = (
+        "NAME: half3d\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EUC_3D\n"
+        "NODE_COORD_SECTION\n1 0 0 0\n2 1.5 2 0\nEOF\n"
+    )
+    assert read_tsplib(io.StringIO(text)).distance_matrix()[0][1] == 3
+
+
+def test_man_2d_distances_use_the_manhattan_formula(tmp_path):
+    text = (
+        "NAME: man2d\nDIMENSION: 4\nEDGE_WEIGHT_TYPE: MAN_2D\n"
+        "NODE_COORD_SECTION\n1 0 0\n2 3 4\n3 -2 1\n4 5 -2\nEOF\n"
+    )
+    instance = read_tsplib(io.StringIO(text))
+    # nint(|xd| + |yd|) for each pair.
+    matrix = [[0, 7, 3, 7], [7, 0, 8, 8], [3, 8, 0, 10], [7, 8, 10, 0]]
+    assert instance.edge_weight_type == "MAN_2D"
+    assert instance.distance_matrix() == matrix
+
+    target = tmp_path / "man2d.tsp"
+    write_tsplib(instance, target)
+    reread = read_tsplib(target)
+    assert reread == instance
+    assert reread.distance_matrix() == matrix
+
+
+def test_max_2d_distances_use_the_maximum_formula(tmp_path):
+    text = (
+        "NAME: max2d\nDIMENSION: 4\nEDGE_WEIGHT_TYPE: MAX_2D\n"
+        "NODE_COORD_SECTION\n1 0 0\n2 3 4\n3 -2 1\n4 5 -2\nEOF\n"
+    )
+    instance = read_tsplib(io.StringIO(text))
+    # max(nint(|xd|), nint(|yd|)) for each pair.
+    matrix = [[0, 4, 2, 5], [4, 0, 5, 6], [2, 5, 0, 7], [5, 6, 7, 0]]
+    assert instance.edge_weight_type == "MAX_2D"
+    assert instance.distance_matrix() == matrix
+
+    target = tmp_path / "max2d.tsp"
+    write_tsplib(instance, target)
+    reread = read_tsplib(target)
+    assert reread == instance
+    assert reread.distance_matrix() == matrix
+
+
+def test_euc_3d_coordinate_rows_need_three_values():
+    text = "NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_3D\nNODE_COORD_SECTION\n1 0 0\n"
+    with pytest.raises(ValueError, match=r"expected '<id> <x> <y> <z>'"):
+        read_tsplib(io.StringIO(text))
+
+
+@pytest.mark.parametrize("weight_type", ["XRAY1", "SPECIAL"])
 def test_unsupported_edge_weight_type_is_rejected(weight_type):
     text = (
         f"NAME: unsupported\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: {weight_type}\n"
@@ -218,12 +296,13 @@ def test_unsupported_edge_weight_type_is_rejected(weight_type):
         read_tsplib(io.StringIO(text))
 
 
-def test_unsupported_format_is_rejected():
+@pytest.mark.parametrize("fmt", ["LOWER_ROW", "UPPER_DIAG_ROW", "SPARSE_WEIGHT_MATRIX"])
+def test_sparse_explicit_formats_are_rejected_naming_what_is_supported(fmt):
     text = (
-        "NAME: sparse\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EXPLICIT\n"
-        "EDGE_WEIGHT_FORMAT: SPARSE_WEIGHT_MATRIX\nEDGE_WEIGHT_SECTION\n0 1 0 1 0\n"
+        f"NAME: sparse\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EXPLICIT\n"
+        f"EDGE_WEIGHT_FORMAT: {fmt}\nEDGE_WEIGHT_SECTION\n0 1 0\n"
     )
-    with pytest.raises(ValueError, match="unsupported EDGE_WEIGHT_FORMAT"):
+    with pytest.raises(ValueError, match=r"supported: .*FULL_MATRIX"):
         read_tsplib(io.StringIO(text))
 
 

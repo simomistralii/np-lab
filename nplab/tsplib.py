@@ -7,7 +7,11 @@ module covers the part np-lab's TSP solvers can use:
   ``MAX_2D`` with a ``NODE_COORD_SECTION`` of ``<id> <x> <y>`` rows, or
   ``EUC_3D`` with ``<id> <x> <y> <z>`` rows;
 - ``EDGE_WEIGHT_TYPE: EXPLICIT`` with ``EDGE_WEIGHT_FORMAT`` ``FULL_MATRIX``,
-  ``LOWER_DIAG_ROW`` or ``UPPER_ROW``.
+  ``UPPER_ROW``, ``LOWER_ROW``, ``LOWER_DIAG_ROW``, ``UPPER_COL``,
+  ``LOWER_COL``, ``UPPER_DIAG_COL`` or ``LOWER_DIAG_COL``.
+
+Triangular inputs are expanded to a full symmetric matrix. Explicit matrices
+are always written as ``FULL_MATRIX``, including those read from triangles.
 
 Anything else (``XRAY1``, sparse explicit formats) raises a
 ``ValueError`` that names the supported set instead of guessing. Every read
@@ -35,11 +39,14 @@ __all__ = [
 ]
 
 COORD_TYPES = ("EUC_2D", "CEIL_2D", "GEO", "ATT", "EUC_3D", "MAN_2D", "MAX_2D")
-EXPLICIT_FORMATS = ("FULL_MATRIX", "LOWER_DIAG_ROW", "UPPER_ROW")
+EXPLICIT_FORMATS = (
+    "FULL_MATRIX", "UPPER_ROW", "LOWER_ROW", "LOWER_DIAG_ROW",
+    "UPPER_COL", "LOWER_COL", "UPPER_DIAG_COL", "LOWER_DIAG_COL",
+)
 _SUPPORTED = (
     "EDGE_WEIGHT_TYPE EUC_2D, CEIL_2D, GEO, ATT, EUC_3D, MAN_2D or MAX_2D with "
-    "NODE_COORD_SECTION, or EXPLICIT with EDGE_WEIGHT_FORMAT FULL_MATRIX, "
-    "LOWER_DIAG_ROW or UPPER_ROW"
+    "NODE_COORD_SECTION, or EXPLICIT with EDGE_WEIGHT_FORMAT "
+    + ", ".join(EXPLICIT_FORMATS)
 )
 
 
@@ -213,6 +220,7 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
     edge_weight_format: str | None = None
     coord_rows: list[tuple[int, int, list[str]]] = []
     weight_tokens: list[str] = []
+    weight_section_line: int | None = None
     section: str | None = None
 
     for number, raw in enumerate(text.splitlines(), 1):
@@ -236,6 +244,8 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
             continue
         if line.endswith("_SECTION"):
             section = line
+            if section == "EDGE_WEIGHT_SECTION":
+                weight_section_line = number
             continue
         if ":" not in line:
             raise ValueError(f"line {number}: expected 'KEY: value'")
@@ -294,6 +304,12 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
             weights = [float(tok) for tok in weight_tokens]
         except ValueError:
             raise ValueError("EDGE_WEIGHT_SECTION contains a non-numeric value") from None
+        try:
+            matrix = _matrix_from_weights(weights, dimension, fmt)
+        except ValueError as exc:
+            if weight_section_line is not None:
+                raise ValueError(f"line {weight_section_line}: {exc}") from None
+            raise
         return TSPLIBInstance(
             name=name,
             dimension=dimension,
@@ -301,37 +317,28 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
             problem_type=problem_type,
             comment=comment,
             edge_weight_format=fmt,
-            matrix=_matrix_from_weights(weights, dimension, fmt),
+            matrix=matrix,
         )
     raise ValueError(f"unsupported EDGE_WEIGHT_TYPE {edge_weight_type or '(missing)'}; supported: {_SUPPORTED}")
 
 
 def _matrix_from_weights(weights: list[float], n: int, fmt: str) -> list[list[float]]:
-    matrix: list[list[float]] = [[0] * n for _ in range(n)]
+    diagonal = "_DIAG_" in fmt
+    expected = n * n if fmt == "FULL_MATRIX" else n * (n + 1 if diagonal else n - 1) // 2
+    if len(weights) != expected:
+        raise ValueError(f"{fmt} needs {expected} values, found {len(weights)}")
     if fmt == "FULL_MATRIX":
-        if len(weights) != n * n:
-            raise ValueError(f"FULL_MATRIX needs {n * n} values, found {len(weights)}")
-        for i in range(n):
-            matrix[i] = [_number(weights[i * n + j]) for j in range(n)]
-        return matrix
-    if fmt == "LOWER_DIAG_ROW":
-        if len(weights) != n * (n + 1) // 2:
-            raise ValueError(f"LOWER_DIAG_ROW needs {n * (n + 1) // 2} values, found {len(weights)}")
-        k = 0
-        for i in range(n):
-            for j in range(i + 1):
-                value = _number(weights[k])
-                k += 1
-                matrix[i][j] = matrix[j][i] = value
-        return matrix
-    if len(weights) != n * (n - 1) // 2:
-        raise ValueError(f"UPPER_ROW needs {n * (n - 1) // 2} values, found {len(weights)}")
-    k = 0
+        return [[_number(value) for value in weights[start:start + n]] for start in range(0, expected, n)]
+
+    # A column traversal is the row traversal of the transposed triangle.
+    # Since entries are mirrored, which side is visited first does not matter.
+    upper = fmt.startswith("UPPER_") != fmt.endswith("_COL")
+    matrix: list[list[float]] = [[0] * n for _ in range(n)]
+    values = iter(weights)
     for i in range(n):
-        for j in range(i + 1, n):
-            value = _number(weights[k])
-            k += 1
-            matrix[i][j] = matrix[j][i] = value
+        columns = range(i + (not diagonal), n) if upper else range(i + diagonal)
+        for j in columns:
+            matrix[i][j] = matrix[j][i] = _number(next(values))
     return matrix
 
 
@@ -349,8 +356,7 @@ def dumps_tsplib(instance: TSPLIBInstance) -> str:
             lines.append(f"{index} {values}")
     else:
         assert instance.matrix is not None  # one of the two is always set
-        fmt = instance.edge_weight_format or "FULL_MATRIX"
-        lines.append(f"EDGE_WEIGHT_FORMAT: {fmt}")
+        lines.append("EDGE_WEIGHT_FORMAT: FULL_MATRIX")
         lines.append("EDGE_WEIGHT_SECTION")
         for row in instance.matrix:
             lines.append(" ".join(_format_number(value) for value in row))

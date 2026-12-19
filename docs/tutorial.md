@@ -261,7 +261,7 @@ An explicitly selected exact solver checks its size limit (15 for Held–Karp, 1
 use `--solver two-opt` or `--solver nearest-neighbor` above those limits.
 The `--n` and `--seed` flags are only for random instances, not `--file`. Delete `five.tsp` afterwards.
 
-Supported TSPLIB is `TYPE: TSP` and `TYPE: ATSP`, `EDGE_WEIGHT_TYPE: EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D` and `EXPLICIT`, with `FULL_MATRIX`, `LOWER_DIAG_ROW` and `UPPER_ROW`. `XRAY1` and the sparse explicit formats raise `ValueError` naming what is supported, rather than guessing a distance function and silently changing the instance.
+Supported TSPLIB is `TYPE: TSP` and `TYPE: ATSP`, `EDGE_WEIGHT_TYPE: EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D` and `EXPLICIT`, with `FULL_MATRIX` and the supported triangular row and column formats listed in [Interoperability](interop.md#tsplib). Writers always emit explicit weights as `FULL_MATRIX`. `XRAY1` and the sparse explicit formats raise `ValueError` naming what is supported, rather than guessing a distance function and silently changing the instance.
 
 ## The benchmark harness on a small set
 

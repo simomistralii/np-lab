@@ -63,9 +63,10 @@ Reductions between problems (vertex cover <-> independent set, 3-SAT -> independ
 Instances are not locked inside the package. `read_dimacs_cnf` / `write_dimacs_cnf`
 read and write DIMACS CNF from a path or an open file; `read_tsplib` /
 `write_tsplib` and `TSPLIBInstance` read and write TSPLIB (`EUC_2D`, `CEIL_2D`,
-`GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, and `EXPLICIT` as `FULL_MATRIX`,
-`LOWER_DIAG_ROW` or `UPPER_ROW`). Both round-trip
-without loss, and a parse error names the file and the line.
+`GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, and `EXPLICIT`). Explicit weights
+can be read as full matrices or in the supported triangular row and column
+formats listed in [Interoperability](docs/interop.md). Writing explicit weights
+uses `FULL_MATRIX` and preserves every distance.
 
 ```python
 from nplab import TSPLIBInstance, dpll, read_dimacs_cnf, read_tsplib, tsp_held_karp, write_dimacs_cnf

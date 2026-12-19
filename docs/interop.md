@@ -56,11 +56,16 @@ Supported subset, stated plainly because TSPLIB is much larger than this:
 | --- | --- |
 | `TYPE` | `TSP`, `ATSP` |
 | `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, `EXPLICIT` |
-| `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `LOWER_DIAG_ROW`, `UPPER_ROW` |
+| `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `UPPER_ROW`, `LOWER_ROW`, `LOWER_DIAG_ROW`, `UPPER_COL`, `LOWER_COL`, `UPPER_DIAG_COL`, `LOWER_DIAG_COL` |
 
 Anything else (`XRAY1`, sparse explicit formats) raises a
 `ValueError` that names the supported set. Guessing a distance function would
 silently change the instance, which is worse than refusing it.
+
+For triangular inputs, the reader mirrors weights and uses a zero diagonal
+unless the format includes it. A wrong weight count names the
+`EDGE_WEIGHT_SECTION` line and the declared format. Explicit weights are
+written as `FULL_MATRIX`, even when read from a triangular input.
 
 Writing a matrix:
 

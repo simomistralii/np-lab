@@ -204,7 +204,7 @@ python -m nplab --version
 
 Every subcommand exits 0 when it found a solution and 1 when there is none (`sat` and `subset-sum` already did; `--k` turns `vertex-cover`, `independent-set` and `clique` into decision questions). A malformed or unreadable input prints one `error: ...` line and exits 2.
 
-Requires Python 3.10+ (the tested CI matrix: 3.10 to 3.13).
+Requires Python 3.10+ (the tested CI matrix: 3.10 to 3.14).
 
 SAT uses DIMACS-style clauses: `3` is x3, `-3` is NOT x3.
 
@@ -240,7 +240,7 @@ python benchmarks/ai_benchmark.py   # learned components vs classical baselines 
 python benchmarks/bench.py     # regenerates docs/benchmarks.md: instances, solvers, times, proofs (--quick for a few seconds)
 ```
 
-CI runs all of this on Python 3.10, 3.11, 3.12 and 3.13, plus a separate job on 3.12 that installs the optional adapters and runs their tests.
+CI runs all of this on Python 3.10 to 3.14, plus a separate job on 3.12 that installs the optional adapters and runs their tests.
 
 `benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy, ln(n)+1 for set cover greedy) is broken, or the 3-SAT to independent set reduction changes the answer. It also runs in CI. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.
 

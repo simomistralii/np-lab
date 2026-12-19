@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "np-hard-lab"
-version = "0.10.0"
+version = "0.10.1"
 description = "Small, tested solvers and benchmarks for classic NP-hard problems (SAT, TSP, subset sum, knapsack, graph problems)."
 readme = "README.md"
 requires-python = ">=3.10"

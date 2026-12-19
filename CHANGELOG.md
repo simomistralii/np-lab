@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.1 (2026-12-19)
+
+- TSPLIB: `EUC_3D`, `MAN_2D` and `MAX_2D` coordinates are read and written,
+  with the section 2 distance functions from the TSPLIB 95 spec. `EUC_3D`
+  keeps its third coordinate through a write and read. Contributed by @musaaak
+  in #28.
+- TSPLIB: `EXPLICIT` weights in `LOWER_ROW`, `UPPER_COL`, `LOWER_COL`,
+  `UPPER_DIAG_COL` and `LOWER_DIAG_COL` are expanded to a full symmetric
+  matrix, so a file in any of them opens instead of raising. `dumps_tsplib`
+  now always writes `FULL_MATRIX`, which also fixes a corrupt file written
+  back from a triangular instance. Contributed by @Ash1-gif in #30.
+- Documentation: the README's supported TSPLIB types and its Python version
+  range are correct again (`GEO` is supported, the matrix is 3.10 to 3.14).
+  Contributed by @ravikrishnan707 in #24.
+
 ## 0.10.0 (2026-12-19)
 
 - TSPLIB: `EDGE_WEIGHT_TYPE: GEO` instances are read and written, using

@@ -64,8 +64,8 @@ Instances are not locked inside the package. `read_dimacs_cnf` / `write_dimacs_c
 read and write DIMACS CNF from a path or an open file; `read_tsplib` /
 `write_tsplib` and `TSPLIBInstance` read and write TSPLIB (`EUC_2D`, `CEIL_2D`,
 `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, and `EXPLICIT`). Explicit weights
-can be read as full matrices or in the supported triangular row and column
-formats listed in [Interoperability](docs/interop.md). Writing explicit weights
+can be read as full matrices or in all eight triangular row and column
+formats, including `UPPER_DIAG_ROW` (see [Interoperability](docs/interop.md)). Writing explicit weights
 uses `FULL_MATRIX` and preserves every distance.
 
 ```python

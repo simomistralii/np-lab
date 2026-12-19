@@ -7,7 +7,7 @@ module covers the part np-lab's TSP solvers can use:
   ``MAX_2D`` with a ``NODE_COORD_SECTION`` of ``<id> <x> <y>`` rows, or
   ``EUC_3D`` with ``<id> <x> <y> <z>`` rows;
 - ``EDGE_WEIGHT_TYPE: EXPLICIT`` with ``EDGE_WEIGHT_FORMAT`` ``FULL_MATRIX``,
-  ``UPPER_ROW``, ``LOWER_ROW``, ``LOWER_DIAG_ROW``, ``UPPER_COL``,
+  ``UPPER_ROW``, ``LOWER_ROW``, ``UPPER_DIAG_ROW``, ``LOWER_DIAG_ROW``, ``UPPER_COL``,
   ``LOWER_COL``, ``UPPER_DIAG_COL`` or ``LOWER_DIAG_COL``.
 
 Triangular inputs are expanded to a full symmetric matrix. Explicit matrices

@@ -56,7 +56,7 @@ Supported subset, stated plainly because TSPLIB is much larger than this:
 | --- | --- |
 | `TYPE` | `TSP`, `ATSP` |
 | `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, `EXPLICIT` |
-| `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `UPPER_ROW`, `LOWER_ROW`, `LOWER_DIAG_ROW`, `UPPER_COL`, `LOWER_COL`, `UPPER_DIAG_COL`, `LOWER_DIAG_COL` |
+| `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `UPPER_ROW`, `LOWER_ROW`, `UPPER_DIAG_ROW`, `LOWER_DIAG_ROW`, `UPPER_COL`, `LOWER_COL`, `UPPER_DIAG_COL`, `LOWER_DIAG_COL` |
 
 Anything else (`XRAY1`, sparse explicit formats) raises a
 `ValueError` that names the supported set. Guessing a distance function would

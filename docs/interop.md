@@ -55,10 +55,10 @@ Supported subset, stated plainly because TSPLIB is much larger than this:
 | Field | Supported |
 | --- | --- |
 | `TYPE` | `TSP`, `ATSP` |
-| `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EXPLICIT` |
+| `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, `EXPLICIT` |
 | `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `LOWER_DIAG_ROW`, `UPPER_ROW` |
 
-Anything else (`EUC_3D`, sparse explicit formats) raises a
+Anything else (`XRAY1`, sparse explicit formats) raises a
 `ValueError` that names the supported set. Guessing a distance function would
 silently change the instance, which is worse than refusing it.
 
@@ -135,6 +135,12 @@ For `ATT`, the pseudo-Euclidean distance is
 `rij = sqrt((xd^2 + yd^2) / 10)`, `tij = nint(rij)`, and `dij = tij + 1` when
 `tij < rij`, otherwise `tij`. The `nint` rounding matches the `EUC_2D` rule.
 Writing an `ATT` instance preserves the coordinate format.
+
+For `EUC_3D`, coordinate rows are `<id> <x> <y> <z>` and distances are
+`nint(sqrt(xd^2 + yd^2 + zd^2))`. For `MAN_2D` the distance is
+`nint(|xd| + |yd|)`, and for `MAX_2D` it is `max(nint(|xd|), nint(|yd|))`.
+All three use the same `nint` rounding as `EUC_2D`, and writing preserves the
+coordinate rows.
 
 ## Comparing against the solvers people already use
 

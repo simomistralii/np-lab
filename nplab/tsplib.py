@@ -3,12 +3,13 @@
 TSPLIB is the instance library and file format TSP solvers exchange. This
 module covers the part np-lab's TSP solvers can use:
 
-- ``EDGE_WEIGHT_TYPE: EUC_2D``, ``CEIL_2D``, ``GEO`` or ``ATT`` with a
-  ``NODE_COORD_SECTION`` of ``<id> <x> <y>`` rows;
+- ``EDGE_WEIGHT_TYPE: EUC_2D``, ``CEIL_2D``, ``GEO``, ``ATT``, ``MAN_2D`` or
+  ``MAX_2D`` with a ``NODE_COORD_SECTION`` of ``<id> <x> <y>`` rows, or
+  ``EUC_3D`` with ``<id> <x> <y> <z>`` rows;
 - ``EDGE_WEIGHT_TYPE: EXPLICIT`` with ``EDGE_WEIGHT_FORMAT`` ``FULL_MATRIX``,
   ``LOWER_DIAG_ROW`` or ``UPPER_ROW``.
 
-Anything else (``EUC_3D``, sparse explicit formats) raises a
+Anything else (``XRAY1``, sparse explicit formats) raises a
 ``ValueError`` that names the supported set instead of guessing. Every read
 produces a distance matrix through :meth:`TSPLIBInstance.distance_matrix`, so
 the result feeds ``nplab``'s solvers directly::
@@ -33,11 +34,12 @@ __all__ = [
     "write_tsplib",
 ]
 
-COORD_TYPES = ("EUC_2D", "CEIL_2D", "GEO", "ATT")
+COORD_TYPES = ("EUC_2D", "CEIL_2D", "GEO", "ATT", "EUC_3D", "MAN_2D", "MAX_2D")
 EXPLICIT_FORMATS = ("FULL_MATRIX", "LOWER_DIAG_ROW", "UPPER_ROW")
 _SUPPORTED = (
-    "EDGE_WEIGHT_TYPE EUC_2D, CEIL_2D, GEO or ATT with NODE_COORD_SECTION, or "
-    "EXPLICIT with EDGE_WEIGHT_FORMAT FULL_MATRIX, LOWER_DIAG_ROW or UPPER_ROW"
+    "EDGE_WEIGHT_TYPE EUC_2D, CEIL_2D, GEO, ATT, EUC_3D, MAN_2D or MAX_2D with "
+    "NODE_COORD_SECTION, or EXPLICIT with EDGE_WEIGHT_FORMAT FULL_MATRIX, "
+    "LOWER_DIAG_ROW or UPPER_ROW"
 )
 
 
@@ -83,7 +85,7 @@ class TSPLIBInstance:
     problem_type: str = "TSP"
     comment: str | None = None
     edge_weight_format: str | None = None
-    coords: list[tuple[float, float]] | None = field(default=None, repr=False)
+    coords: list[tuple[float, ...]] | None = field(default=None, repr=False)
     matrix: list[list[float]] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
@@ -137,13 +139,14 @@ class TSPLIBInstance:
         """Build a two-dimensional EUC_2D instance from ``(x, y)`` points."""
         if not coords:
             raise ValueError("need at least one point")
+        points: list[tuple[float, ...]] = [(float(x), float(y)) for x, y in coords]
         return cls(
             name=name,
             dimension=len(coords),
             edge_weight_type="EUC_2D",
             problem_type="TSP",
             comment=comment,
-            coords=[(float(x), float(y)) for x, y in coords],
+            coords=points,
         )
 
     def distance_matrix(self) -> list[list[float]]:
@@ -152,7 +155,9 @@ class TSPLIBInstance:
         An EXPLICIT instance returns its matrix; a coordinate instance computes
         distances the way TSPLIB does: ``nint(sqrt(dx^2 + dy^2))`` for EUC_2D,
         ``ceil(sqrt(dx^2 + dy^2))`` for CEIL_2D, spherical distances in
-        integer kilometres for GEO, or the pseudo-Euclidean ATT formula.
+        integer kilometres for GEO, the pseudo-Euclidean ATT formula,
+        ``nint(sqrt(dx^2 + dy^2 + dz^2))`` for EUC_3D, ``nint(|dx| + |dy|)``
+        for MAN_2D, or ``max(nint(|dx|), nint(|dy|))`` for MAX_2D.
         """
         if self.matrix is not None:
             return [list(row) for row in self.matrix]
@@ -162,19 +167,28 @@ class TSPLIBInstance:
         geographic = weight_type == "GEO"
         coords = self.coords
         if geographic:
-            coords = [(_geo_radians(lat), _geo_radians(lon)) for lat, lon in coords]
+            coords = [(_geo_radians(point[0]), _geo_radians(point[1])) for point in coords]
         round_fn = _nint if weight_type == "EUC_2D" else math.ceil
         out: list[list[float]] = [[0] * n for _ in range(n)]
         for i in range(n):
-            xi, yi = coords[i]
+            first = coords[i]
             for j in range(i + 1, n):
-                xj, yj = coords[j]
-                if weight_type == "ATT":
-                    d = _att_distance(xi, yi, xj, yj)
+                second = coords[j]
+                xd = first[0] - second[0]
+                yd = first[1] - second[1]
+                if weight_type == "EUC_3D":
+                    zd = first[2] - second[2]
+                    d = _nint(math.sqrt(xd * xd + yd * yd + zd * zd))
+                elif weight_type == "MAN_2D":
+                    d = _nint(abs(xd) + abs(yd))
+                elif weight_type == "MAX_2D":
+                    d = max(_nint(abs(xd)), _nint(abs(yd)))
+                elif weight_type == "ATT":
+                    d = _att_distance(first[0], first[1], second[0], second[1])
                 elif geographic:
-                    d = _geo_distance(xi, yi, xj, yj)
+                    d = _geo_distance(first[0], first[1], second[0], second[1])
                 else:
-                    d = round_fn(math.sqrt((xi - xj) ** 2 + (yi - yj) ** 2))
+                    d = round_fn(math.sqrt(xd * xd + yd * yd))
                 out[i][j] = out[j][i] = d
         return out
 
@@ -197,7 +211,7 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
     dimension = 0
     edge_weight_type = ""
     edge_weight_format: str | None = None
-    coord_rows: list[tuple[int, float, float]] = []
+    coord_rows: list[tuple[int, int, list[str]]] = []
     weight_tokens: list[str] = []
     section: str | None = None
 
@@ -212,9 +226,10 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
             if len(parts) < 3:
                 raise ValueError(f"line {number}: expected '<id> <x> <y>' in NODE_COORD_SECTION")
             try:
-                coord_rows.append((int(parts[0]), float(parts[1]), float(parts[2])))
+                node_id = int(parts[0])
             except ValueError:
                 raise ValueError(f"line {number}: expected '<id> <x> <y>' in NODE_COORD_SECTION") from None
+            coord_rows.append((node_id, number, parts[1:]))
             continue
         if section == "EDGE_WEIGHT_SECTION":
             weight_tokens.extend(line.split())
@@ -253,13 +268,23 @@ def parse_tsplib(text: str) -> TSPLIBInstance:
         coord_rows.sort(key=lambda row: row[0])
         if [row[0] for row in coord_rows] != list(range(1, dimension + 1)):
             raise ValueError("node ids must run from 1 to DIMENSION")
+        width = 3 if edge_weight_type == "EUC_3D" else 2
+        expected = "<id> <x> <y> <z>" if width == 3 else "<id> <x> <y>"
+        coords: list[tuple[float, ...]] = []
+        for _, number, parts in coord_rows:
+            if len(parts) < width:
+                raise ValueError(f"line {number}: expected '{expected}' in NODE_COORD_SECTION")
+            try:
+                coords.append(tuple(float(part) for part in parts[:width]))
+            except ValueError:
+                raise ValueError(f"line {number}: expected '{expected}' in NODE_COORD_SECTION") from None
         return TSPLIBInstance(
             name=name,
             dimension=dimension,
             edge_weight_type=edge_weight_type,
             problem_type=problem_type,
             comment=comment,
-            coords=[(x, y) for _, x, y in coord_rows],
+            coords=coords,
         )
     if edge_weight_type == "EXPLICIT":
         fmt = edge_weight_format or "FULL_MATRIX"
@@ -319,8 +344,9 @@ def dumps_tsplib(instance: TSPLIBInstance) -> str:
     lines.append(f"EDGE_WEIGHT_TYPE: {instance.edge_weight_type}")
     if instance.coords is not None:
         lines.append("NODE_COORD_SECTION")
-        for index, (x, y) in enumerate(instance.coords, 1):
-            lines.append(f"{index} {_format_number(x)} {_format_number(y)}")
+        for index, point in enumerate(instance.coords, 1):
+            values = " ".join(_format_number(value) for value in point)
+            lines.append(f"{index} {values}")
     else:
         assert instance.matrix is not None  # one of the two is always set
         fmt = instance.edge_weight_format or "FULL_MATRIX"

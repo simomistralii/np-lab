@@ -63,7 +63,8 @@ Reductions between problems (vertex cover <-> independent set, 3-SAT -> independ
 Instances are not locked inside the package. `read_dimacs_cnf` / `write_dimacs_cnf`
 read and write DIMACS CNF from a path or an open file; `read_tsplib` /
 `write_tsplib` and `TSPLIBInstance` read and write TSPLIB (`EUC_2D`, `CEIL_2D`,
-`GEO`, `ATT`, and `EXPLICIT` as `FULL_MATRIX`, `LOWER_DIAG_ROW` or `UPPER_ROW`). Both round-trip
+`GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`, and `EXPLICIT` as `FULL_MATRIX`,
+`LOWER_DIAG_ROW` or `UPPER_ROW`). Both round-trip
 without loss, and a parse error names the file and the line.
 
 ```python
@@ -78,7 +79,7 @@ tsp_held_karp(instance.distance_matrix())            # every TSP solver takes th
 write_tsplib(TSPLIBInstance.from_matrix([[0, 1], [1, 0]]), "two-cities.tsp")
 ```
 
-Unsupported TSPLIB types (`EUC_3D`, sparse explicit formats) raise instead of
+Unsupported TSPLIB types (`XRAY1`, sparse explicit formats) raise instead of
 guessing a distance function. [docs/interop.md](docs/interop.md) shows a real
 round trip for each format.
 

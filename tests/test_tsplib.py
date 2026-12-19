@@ -118,6 +118,50 @@ def test_reads_upper_row():
     assert read_tsplib(io.StringIO(text)).distance_matrix() == [[0, 5, 9], [5, 0, 7], [9, 7, 0]]
 
 
+def _explicit_text(fmt, values):
+    return (
+        "NAME: triangle\nTYPE: TSP\nDIMENSION: 3\nEDGE_WEIGHT_TYPE: EXPLICIT\n"
+        f"EDGE_WEIGHT_FORMAT: {fmt}\nEDGE_WEIGHT_SECTION\n{values}\nEOF\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("fmt", "values", "diagonal"),
+    [
+        ("UPPER_ROW", "5 9\n7", (0, 0, 0)),
+        ("LOWER_DIAG_ROW", "1\n5 2\n9 7 3", (1, 2, 3)),
+        ("LOWER_ROW", "5\n9 7", (0, 0, 0)),
+        ("UPPER_COL", "5\n9 7", (0, 0, 0)),
+        ("LOWER_COL", "5 9\n7", (0, 0, 0)),
+        ("UPPER_DIAG_COL", "1\n5 2\n9 7 3", (1, 2, 3)),
+        ("LOWER_DIAG_COL", "1 5 9\n2 7\n3", (1, 2, 3)),
+    ],
+)
+def test_explicit_triangles_match_full_matrix_and_reserialize(fmt, values, diagonal):
+    a, b, c = diagonal
+    full_values = f"{a} 5 9\n5 {b} 7\n9 7 {c}"
+    full = read_tsplib(io.StringIO(_explicit_text("FULL_MATRIX", full_values)))
+    instance = read_tsplib(io.StringIO(_explicit_text(fmt, values)))
+    assert instance.edge_weight_format == fmt
+    assert instance.distance_matrix() == full.distance_matrix()
+
+    saved = read_tsplib(io.StringIO(dumps_tsplib(instance)))
+    assert saved.edge_weight_format == "FULL_MATRIX"
+    assert saved.distance_matrix() == full.distance_matrix()
+
+
+@pytest.mark.parametrize(("values", "count"), [("5 9", 2), ("5 9 7 0", 4)])
+def test_explicit_triangle_wrong_weight_count_names_file_format_and_line(
+    tmp_path, values, count
+):
+    path = tmp_path / "bad.tsp"
+    path.write_text(_explicit_text("UPPER_COL", values), encoding="utf-8")
+    with pytest.raises(
+        ValueError, match=rf"bad\.tsp: line 6: UPPER_COL needs 3 values, found {count}"
+    ):
+        read_tsplib(path)
+
+
 def test_ceiling_distances_are_available():
     text = (
         "NAME: ceil\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: CEIL_2D\n"
@@ -296,8 +340,8 @@ def test_unsupported_edge_weight_type_is_rejected(weight_type):
         read_tsplib(io.StringIO(text))
 
 
-@pytest.mark.parametrize("fmt", ["LOWER_ROW", "UPPER_DIAG_ROW", "SPARSE_WEIGHT_MATRIX"])
-def test_sparse_explicit_formats_are_rejected_naming_what_is_supported(fmt):
+@pytest.mark.parametrize("fmt", ["UPPER_DIAG_ROW", "SPARSE_WEIGHT_MATRIX"])
+def test_unsupported_explicit_formats_are_rejected_naming_what_is_supported(fmt):
     text = (
         f"NAME: sparse\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EXPLICIT\n"
         f"EDGE_WEIGHT_FORMAT: {fmt}\nEDGE_WEIGHT_SECTION\n0 1 0\n"

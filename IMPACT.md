@@ -6,7 +6,7 @@ np-lab (on PyPI as `np-hard-lab`) is new and small. This page records what it ha
 
 A Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
 
-Instances move in and out through the formats the field uses: DIMACS CNF for SAT and TSPLIB for TSP, both read and written without loss. Optional adapters put PySAT and OR-tools CP-SAT behind the same interface as np-lab's own solvers, so a comparison can time all of them on equal terms.
+Instances move in and out through the formats the field uses: DIMACS CNF for SAT and TSPLIB for TSP, both read and written without loss. The TSPLIB reader covers seven of the coordinate distance types (`EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`) and eight of the nine explicit matrix formats; `UPPER_DIAG_ROW` is the one still missing, and a type it does not know raises rather than guessing a distance. Optional adapters put PySAT and OR-tools CP-SAT behind the same interface as np-lab's own solvers, so a comparison can time all of them on equal terms.
 
 ## Who it is for
 
@@ -14,21 +14,21 @@ People learning and teaching algorithmic problem solving: students meeting NP-ha
 
 A second audience is anyone who wants a comparison they can rerun: the benchmark table says what backs each answer (a checked satisfying assignment, a solver's own verdict, or nothing), and one command regenerates it on their own machine.
 
-## Measured state, 15 December 2026
+## Measured state, 19 December 2026
 
 | Fact | Value | Where it comes from |
 | --- | --- | --- |
-| PyPI release | `np-hard-lab` 0.8.0, published 15 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
-| Downloads, last month | 72 | https://pypistats.org/api/packages/np-hard-lab/recent |
-| Downloads, last week | 15 | https://pypistats.org/api/packages/np-hard-lab/recent |
+| PyPI release | `np-hard-lab` 0.10.1, published 19 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
+| Downloads, last month | 338 | https://pypistats.org/api/packages/np-hard-lab/recent |
+| Downloads, last week | 269 | https://pypistats.org/api/packages/np-hard-lab/recent |
 | Licence | MIT | `LICENSE`, PyPI metadata |
-| Test suite | 917 tests, 99% line coverage (1949 statements, 19 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
-| CI | every push and pull request, on Python 3.10, 3.11, 3.12 and 3.13: lint, type check, tests, backtest, benchmarks, package build; plus an adapter job on 3.12 that installs PySAT and OR-tools and runs their tests | `.github/workflows/ci.yml` |
-| Commits | 153 at the time of writing | `git rev-list --count HEAD` on `main` |
+| Test suite | 948 tests, 96% line coverage (2075 statements, 90 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
+| CI | every push and pull request, on Python 3.10, 3.11, 3.12, 3.13 and 3.14: lint, type check, tests, backtest, benchmarks, package build; plus an adapter job on 3.12 that installs PySAT and OR-tools and runs their tests | `.github/workflows/ci.yml` |
+| Commits | 193 at the time of writing | `git rev-list --count HEAD` on `main` |
 | Published comparison | 54 rows across SAT and TSP, reproducible with `python benchmarks/bench.py` | `docs/benchmarks.md` |
-| Stars, forks, downstream dependents | 0, 1, none found | GitHub API; GitHub code search for `np-hard-lab` |
+| Stars, forks, downstream dependents | 0, 8, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
-That last row is the honest part. The project is twelve days old: nobody depends on it and it has no stars. One outside pull request has been merged (#6, DIMACS header validation, by @jwalith4418-Mj, 15 December 2026), which is a first outside contribution but not yet outside review of the core solvers. PyPI download counts include mirrors, CI jobs and automated installs, so 72 in a month is not 72 people, and 15 in a week is a handful.
+That last row is the honest part. The project is sixteen days old: nobody depends on it and it has no stars. Eleven outside pull requests from seven people have been merged (#6, #10, #17, #18, #19, #20, #21, #24, #25, #28, #30), covering the TSPLIB reader, the CLI's JSON output, the API reference and the contributor forms, but still none of them touches the core solvers, so there is no outside review of the algorithms themselves. PyPI download counts include mirrors, CI jobs and automated installs: the month went from 72 to 338 and the week to 269 between 15 and 19 December, a jump that is far too fast to be people and is almost certainly automated installs and the project's own CI, so neither number should be read as users.
 
 ## What the benchmarks show
 
@@ -50,4 +50,4 @@ Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the
 
 ## What is missing
 
-Not a roadmap, just the gaps a reader would find anyway: no dependent projects, no external review of the solvers themselves, and a comparison that covers two problem families on small seeded instances, not the SAT competition benchmark suites or large TSPLIB instances. The numbers come from one machine and one run per cell. The adapters are optional, so their tests run in CI on one Python version (3.12), since OR-tools publishes no 3.13 wheel yet. A first project that uses the package is the milestone that would move this page; the first outside contribution landed on 15 December 2026.
+Not a roadmap, just the gaps a reader would find anyway: no dependent projects, no external review of the solvers themselves, and a comparison that covers two problem families on small seeded instances, not the SAT competition benchmark suites or large TSPLIB instances. The numbers come from one machine and one run per cell. The adapters are optional, so their tests run in CI on one Python version (3.12), since OR-tools publishes no 3.13 wheel yet. A first project that uses the package is the milestone that would move this page; the first outside contribution landed on 15 December 2026 and there are eleven now.

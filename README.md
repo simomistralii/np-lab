@@ -12,7 +12,7 @@
 [![P vs NP](https://img.shields.io/badge/P%20vs%20NP-still%20open-ff5ec8?style=for-the-badge&labelColor=0b1030)](docs/p-vs-np.md)
 
 **Watch brute force hit the exponential wall, then see how far smarter algorithms push it back.**<br>
-Ten NP-hard problems, several solvers each, reductions between them, and benchmarks that say what backs every answer.
+Ten NP-hard problems, an exact solver for every one, heuristics where a heuristic is the honest choice, reductions between them, and benchmarks that say what backs every answer.
 
 [Quick start](#-quick-start) ·
 [Why np-lab](#-why-np-lab) ·
@@ -46,7 +46,7 @@ nearest neighbor: 311
 optimal (Held-Karp): 306
 ```
 
-From Python. Every line below is run by the test suite (`tests/test_readme.py`), so the outputs on this page stay true:
+From Python. The Python examples below are run by the test suite (`tests/test_readme.py`), which also runs the tour example above, so those outputs stay true:
 
 ```python
 >>> from nplab import dpll, tsp_held_karp, subset_sum_meet_in_middle
@@ -176,7 +176,7 @@ Log-scale runtime against size (each solver stops once a run takes over 2 second
 </tr>
 </table>
 
-What the charts show: exact brute force hits a wall at roughly 20 variables, 10 cities or 30 numbers. DPLL, Held-Karp and meet-in-the-middle push that wall out, but they are still exponential, so they hit a wall too. The nearest neighbor heuristic scales easily but gives up optimality. Timings depend on your machine; `python benchmarks/run.py` regenerates the charts.
+What the charts show, with every solver stopped once a run passes two seconds: exact brute force hits that cutoff at roughly 20 variables, 10 cities or 30 numbers. DPLL, Held-Karp and meet-in-the-middle push that wall out, but they are still exponential, so they hit a wall too. The nearest neighbor heuristic scales easily but gives up optimality. Timings depend on your machine; `python benchmarks/run.py` regenerates the charts.
 
 ## 🏁 Benchmarks against the solvers people already use
 
@@ -350,7 +350,7 @@ python benchmarks/bench.py     # regenerates docs/benchmarks.md: instances, solv
 
 `benchmarks/verify.py` runs every solver on hundreds of random instances and fails if exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, a proven approximation bound (2x for vertex cover, 1/2 for knapsack greedy, ln(n)+1 for set cover greedy) is broken, or the 3-SAT to independent set reduction changes the answer. On 100 instances per problem, nearest neighbor averages about 6% above optimal on small random TSP, and 2-opt about 0.1%. These are small instances, so treat them as sanity checks, not a study.
 
-CI runs lint, types, tests with coverage (the summary appears on each run's page), the backtest, the benchmarks and a package build on Python 3.10 to 3.14, plus a separate job on 3.12 that installs the optional adapters and runs their tests.
+CI runs lint, types, tests with coverage (the summary is written to the 3.12 job's page and shows on the workflow run), the backtest, the benchmarks and a package build on Python 3.10 to 3.14, plus a separate job on 3.12 that installs the optional adapters and runs their tests.
 
 ## 📚 Documentation map
 

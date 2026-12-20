@@ -47,6 +47,14 @@
   what is settled, what is partial and where each result stops, with dates.
 - README: the front page now leads with the bench. Its two research examples are
   deterministic and run by `tests/test_readme.py`, so their output stays true.
+- A release workflow: publishing a GitHub release tagged `vX.Y.Z` builds the
+  sdist and wheel, runs `twine check` and uploads to PyPI through trusted
+  publishing, so the repository holds no API token.
+  `.github/check_release_version.py` refuses a tag that disagrees with
+  `pyproject.toml`, `nplab.__version__` or the first CHANGELOG heading, because
+  PyPI never lets a version be replaced. Running the workflow by hand builds and
+  checks without publishing. `CONTRIBUTING.md` has the steps and the one-time
+  PyPI setup.
 - CI runs `benchmarks/research_benchmark.py --quick` on every push, which checks
   the known answers, runs the claim checker, cross-checks every exact circuit
   complexity two ways and checks every refutation it builds.

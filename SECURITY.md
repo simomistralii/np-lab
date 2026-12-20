@@ -10,7 +10,7 @@ The latest release on PyPI, `np-hard-lab`, is supported. Older releases are not 
 
 ## Reporting a vulnerability
 
-Please use GitHub's private vulnerability reporting: the **Security** tab of this repository, then **Report a vulnerability**. If that button is not shown, email **iamsimoka@gmail.com** with the subject `[security] np-lab`. Please do not open a public issue for a security problem.
+Please use GitHub's private vulnerability reporting: the **Security** tab of this repository, then **Report a vulnerability**. That button is the only reporting channel: there is no security email address. Please do not open a public issue for a security problem.
 
 This is a one-person project maintained in spare time. The goal is a first reply within seven days and an assessment within thirty, then a fix or a clear decision on the report; the [shared security policy](https://github.com/simomistralii/.github/blob/main/SECURITY.md) has the details.
 

@@ -40,6 +40,6 @@ jobs:
           python-version: "3.12"
       - run: pip install pytest pytest-cov
       - run: pip install -e ".[adapters]"
-      - run: python -m pytest tests/test_adapters.py tests/test_benchmark.py -q
+      - run: python -m pytest tests/test_adapters.py tests/test_benchmark.py tests/test_plugins.py -q
       - name: Check both adapters import
         run: python -c "from nplab.adapters import PySATSolver, ORToolsTSPSolver; print(PySATSolver('minisat22').name, ORToolsTSPSolver().name)"

@@ -1,12 +1,15 @@
-"""The README's Python examples are executable: run them so their outputs stay true."""
+"""The README's examples are executable: run them so their outputs stay true."""
 import doctest
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 FENCE = re.compile(r"^```python\n(.*?)^```", re.DOTALL | re.MULTILINE)
+CONSOLE = re.compile(r"^```console\n(.*?)^```", re.DOTALL | re.MULTILINE)
 
 
 def doctest_blocks():
@@ -34,3 +37,26 @@ def test_readme_hero_image_exists():
     text = README.read_text(encoding="utf-8")
     assert "docs/assets/hero.svg" in text
     assert (README.parent / "docs" / "assets" / "hero.svg").is_file()
+
+
+def test_readme_console_tour_example_runs():
+    """The quick start's tour example is a console block, so doctest never sees it.
+
+    It needs no third-party tool, so it can be run here: the command is executed and
+    every printed line has to match the block character for character.
+    """
+    blocks = [b for b in CONSOLE.findall(README.read_text(encoding="utf-8")) if "nplab tsp --n 10 --seed 3" in b]
+    assert blocks, "the quick start's tour example is gone"
+    lines = [line.strip() for line in blocks[0].strip().splitlines() if line.strip()]
+    assert lines[0].startswith("$ nplab tsp"), lines[0]
+    command = lines[0].lstrip("$ ").split()
+    expected = lines[1:]
+    result = subprocess.run(
+        [sys.executable, "-m", "nplab", *command[1:]],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        cwd=str(README.parent),
+    )
+    assert result.returncode == 0, result.stderr
+    assert [line.strip() for line in result.stdout.strip().splitlines()] == expected

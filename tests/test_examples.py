@@ -67,14 +67,31 @@ def test_api_reference_code_blocks_run():
 
 
 def test_version_consistent():
+    """pyproject, nplab.__version__ and the first CHANGELOG heading must agree.
+
+    This parses the heading instead of looking for the version string somewhere in
+    the first section: prose that happens to contain the number is not a release,
+    and a check that accepts it proves nothing about what was actually shipped.
+    """
     import re
 
     import nplab
 
     text = (ROOT / "pyproject.toml").read_text()
     m = re.search(r"^version = ['\"]([^'\"]+)['\"]", text, re.M)
-    assert m and m.group(1) == nplab.__version__
-    assert nplab.__version__ in (ROOT / "CHANGELOG.md").read_text().split("\n## ")[1]
+    assert m, "pyproject.toml has no version line"
+    headings = re.findall(r"^## (.+)$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    assert headings, "CHANGELOG.md has no ## sections"
+    first = headings[0].strip()
+    assert not first.lower().startswith("unreleased"), (
+        "the first CHANGELOG section is 'Unreleased': a released version heading has to come first"
+    )
+    released = re.match(r"v?(\d+\.\d+\.\d+)\b", first)
+    assert released, f"the first CHANGELOG heading {first!r} does not start with a version number"
+    assert m.group(1) == nplab.__version__ == released.group(1), (
+        "versions disagree: pyproject "
+        f"{m.group(1)}, nplab.__version__ {nplab.__version__}, CHANGELOG {released.group(1)}"
+    )
 
 
 def test_public_api_exports_resolve():

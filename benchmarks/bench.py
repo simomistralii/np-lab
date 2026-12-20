@@ -41,11 +41,12 @@ from nplab.benchmark import (
     run_tsp,
 )
 from nplab.families import pigeonhole, planted_ksat
+from nplab.plugins import load as load_plugins
 
 DOC = os.path.join(os.path.dirname(__file__), "..", "docs", "benchmarks.md")
 
 
-def sat_solvers(adapters: bool) -> list:
+def sat_solvers(adapters: bool, plugins: bool = False) -> list:
     solvers = [
         BuiltinSATSolver("np-lab:brute-force", brute_force_sat, max_size=20),
         BuiltinSATSolver("np-lab:dpll", dpll),
@@ -56,10 +57,12 @@ def sat_solvers(adapters: bool) -> list:
         from nplab.adapters import PySATSolver
 
         solvers += [PySATSolver("minisat22"), PySATSolver("glucose4")]
+    if plugins:
+        solvers += load_plugins("sat")
     return solvers
 
 
-def tsp_solvers(adapters: bool) -> list:
+def tsp_solvers(adapters: bool, plugins: bool = False) -> list:
     solvers = [
         BuiltinTSPSolver("np-lab:brute-force", tsp_brute_force, max_size=10),
         BuiltinTSPSolver("np-lab:held-karp", tsp_held_karp, max_size=14),
@@ -70,6 +73,8 @@ def tsp_solvers(adapters: bool) -> list:
         from nplab.adapters import ORToolsTSPSolver
 
         solvers.append(ORToolsTSPSolver(time_limit=5.0))
+    if plugins:
+        solvers += load_plugins("tsp")
     return solvers
 
 
@@ -108,15 +113,17 @@ def adapter_state(adapters: bool) -> dict[str, str]:
     return state
 
 
-def build(quick: bool = False, adapters: bool = True) -> tuple[list[Row], dict[str, str], dict[str, str]]:
+def build(
+    quick: bool = False, adapters: bool = True, plugins: bool = False
+) -> tuple[list[Row], dict[str, str], dict[str, str]]:
     info = machine_info()
     state = adapter_state(adapters)
     use_adapters = all(value == "included" for value in state.values()) and adapters
     rows: list[Row] = []
     for family, clauses, size in sat_instances(quick):
-        rows += run_sat(family, clauses, size, sat_solvers(use_adapters))
+        rows += run_sat(family, clauses, size, sat_solvers(use_adapters, plugins))
     for family, matrix, _size in tsp_instances(quick):
-        rows += run_tsp(family, matrix, tsp_solvers(use_adapters))
+        rows += run_tsp(family, matrix, tsp_solvers(use_adapters, plugins))
     return rows, info, state
 
 
@@ -148,8 +155,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quick", action="store_true", help="small subset, a few seconds")
     parser.add_argument("--stdout", action="store_true", help="print instead of writing docs/benchmarks.md")
     parser.add_argument("--no-adapters", action="store_true", help="skip the third-party adapters")
+    parser.add_argument(
+        "--plugins",
+        action="store_true",
+        help="also run solvers registered through nplab.plugins, including installed entry points",
+    )
     args = parser.parse_args(argv)
-    rows, info, state = build(quick=args.quick, adapters=not args.no_adapters)
+    rows, info, state = build(quick=args.quick, adapters=not args.no_adapters, plugins=args.plugins)
     text = document(rows, info, state)
     if args.stdout or args.quick:
         sys.stdout.write(text)

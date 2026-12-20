@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0 (2026-12-20)
+
+- Plugins: `nplab.plugins` lets a solver np-lab does not own run in the same
+  benchmark, on the same instances, with the same timing and the same evidence
+  column. Register one with `PluginSolver` and `register()`, or ship a package
+  with an `nplab.solvers` entry point and it is found by `python
+  benchmarks/bench.py --plugins`. `docs/plugins.md` documents the contract and
+  wraps OR-tools CP-SAT from scratch as the worked example.
+- The evidence column is now enforced for foreign solvers rather than assumed: a
+  model has to check out against the formula before the row says `witness
+  verified`, a proof claim only survives if the plugin declared itself complete,
+  a tour whose cost does not match its own tour is an error, a proven claim that
+  contradicts another proven answer is marked `conflict` instead of stopping the
+  run, and a plugin that raises costs one error row rather than the whole table.
+
 ## 0.10.1 (2026-12-19)
 
 - TSPLIB: `EUC_3D`, `MAN_2D` and `MAX_2D` coordinates are read and written,

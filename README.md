@@ -109,6 +109,16 @@ Headline from that table: on pigeonhole PHP(8,7) np-lab's pure-Python DPLL takes
 0.19 s against MiniSat's 0.02 s, and on a 50-city Euclidean tour 2-opt lands
 about 2% above the best tour CP-SAT can find.
 
+## Bring your own solver
+
+The comparison is open: a solver np-lab has never heard of can be dropped into
+the same table, on the same instances, with the same timing and the same
+evidence column. Register one in a few lines, or ship a package with an
+`nplab.solvers` entry point, and run `python benchmarks/bench.py --plugins`.
+[docs/plugins.md](docs/plugins.md) has the contract, the worked example of
+wrapping OR-tools CP-SAT from scratch, and the list of what the harness checks
+before it will call an answer verified.
+
 ## Examples
 
 Runnable scripts and notebooks are in [examples/](examples/): `01_sat_tour.py`, `02_graph_problems_and_reductions.py`, `03_tsp_and_ml.py`, `04_interop.py`, `tour.ipynb`, `tutorial.ipynb` (the notebook version of [docs/tutorial.md](docs/tutorial.md)). The tests run all of them.

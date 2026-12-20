@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
 <title id="t">np-lab</title>
-<desc id="d">np-lab: tested solvers, reductions and evidence-aware benchmarks for NP-hard problems. An animated travelling-salesman tour is drawn over a complete graph of its cities.</desc>
+<desc id="d">np-lab: a workbench for attacking P vs NP, with tested solvers, hard instance families, exact circuit complexity and checked resolution proofs. An animated travelling-salesman tour is drawn over a complete graph of its cities.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#05060f"/><stop offset=".55" stop-color="#0a1033"/><stop offset="1" stop-color="#180b33"/>
@@ -63,9 +63,9 @@
   <text class="cap" x="930" y="396" text-anchor="middle">12 CITIES · 19,958,400 TOURS · OPTIMUM BY HELD-KARP</text>
 
   <text class="h1" x="56" y="150">np-lab</text>
-  <text class="sub" x="60" y="196">Tested solvers, reductions and honest benchmarks</text>
-  <text class="sub" x="60" y="228">for NP-hard problems.</text>
-  <text class="small" x="60" y="264">SAT · TSP · subset sum · knapsack · clique · coloring · set cover · more</text>
+  <text class="sub" x="60" y="196">A workbench for attacking P vs NP,</text>
+  <text class="sub" x="60" y="228">and for refuting the attacks that fail.</text>
+  <text class="small" x="60" y="264">hard instances · claim checking · circuit complexity · checked proofs · Lean</text>
 
   <g transform="translate(60,296)">
     <rect width="292" height="44" rx="10" fill="#0b1230" stroke="#2c3b86"/>

@@ -58,3 +58,68 @@ tested instance. What they do not do is make anything faster overall: solving
 the reduced independent-set instance is still exponential in the worst case.
 That is the whole point of NP-completeness, and it is not a proof about
 P vs NP in either direction.
+
+## Any CNF to 3-SAT: `sat_to_3sat`
+
+3-SAT is the form most theory is stated in, and most reductions start there, so
+an arbitrary CNF has to be rewritten with exactly three literals per clause
+first. Short clauses repeat a literal, which changes nothing:
+
+```
+[a]        ->  [a, a, a]
+[a, b]     ->  [a, a, b]
+```
+
+Long clauses are cut with fresh variables, one per cut, each carrying "the rest
+of this clause is still unsatisfied" forward:
+
+```
+[a, b, c, d]  ->  [a, b, y], [-y, c, d]
+```
+
+If `a` or `b` holds, set `y` false and the second clause is satisfied by `-y`.
+If neither holds, `y` must be true, which forces `c` or `d`. So the result is
+satisfiable exactly when the input is, and a model restricted to the original
+variables satisfies the original formula. The blow-up is linear: a clause of
+width w becomes w - 2 clauses.
+
+```python
+from nplab import dpll, sat_to_3sat
+
+sat_to_3sat([[1, 2, 3, 4]])      # [[1, 2, 5], [-5, 3, 4]]
+dpll(sat_to_3sat([[1], [-1]]))   # None: still unsatisfiable
+```
+
+The empty clause has no three-literal form, so it raises rather than being
+quietly rewritten into something satisfiable.
+
+## 3-SAT to subset sum: `sat3_to_subset_sum`
+
+The reduction that moves the question from logic to arithmetic (Sipser,
+Theorem 7.56). Numbers are written in base 10 with one digit per variable and
+one per clause.
+
+- Variable x_i contributes two numbers: t_i for true and f_i for false. Each has
+  a 1 in digit i, and in each clause digit the number of times that literal
+  appears in the clause.
+- Each clause contributes two slack numbers with a 1 in its own digit.
+- The target has 1 in every variable digit and 3 in every clause digit.
+
+A 1 in each variable digit forces exactly one of t_i and f_i, which is the
+assignment. A 3 in a clause digit needs at least one literal number, because the
+two slack numbers only add 2, which is exactly the clause being satisfied. No
+column can carry: at most five numbers have a non-zero digit in any column and
+the base is 10.
+
+```python
+from nplab import sat3_to_subset_sum, subset_sum_meet_in_middle
+
+numbers, target, pairs = sat3_to_subset_sum([[1, 2, 3]])
+target                                   # 1113
+subset_sum_meet_in_middle(numbers, target) is not None   # True: satisfiable
+```
+
+`pairs[i - 1]` gives the indices of t_i and f_i, so a subset that sums to the
+target maps straight back to the satisfying assignment. `tests/test_reductions.py`
+does that round trip on random formulas and checks the recovered assignment
+against the original clauses.

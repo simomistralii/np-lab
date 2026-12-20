@@ -71,3 +71,70 @@ def sat3_to_independent_set(clauses: Clauses) -> tuple[int, list[tuple[int, int]
                     if clauses[j1][t1] == -clauses[j2][t2]:
                         edges.append((3 * j1 + t1, 3 * j2 + t2))
     return 3 * m, edges, m
+
+
+def sat_to_3sat(clauses: Clauses) -> Clauses:
+    """Any CNF to an equisatisfiable CNF with exactly 3 literals per clause.
+
+    Short clauses repeat a literal ([a] -> [a, a, a], [a, b] -> [a, a, b]);
+    long clauses are split with fresh variables
+    ([a, b, c, d] -> [a, b, y], [-y, c, d]). A model of the result restricted to
+    the original variables is a model of the input. The empty clause has no
+    3-literal form, so it raises."""
+    _validate_clauses(clauses)
+    nxt = max((abs(x) for c in clauses for x in c), default=0)
+    out: Clauses = []
+    for c in clauses:
+        if not c:
+            raise ValueError("the empty clause is unsatisfiable and has no 3-literal form")
+        if len(c) <= 3:
+            out.append([c[0]] * (3 - len(c)) + list(c))
+            continue
+        rest = list(c)
+        nxt += 1
+        out.append([rest[0], rest[1], nxt])
+        rest = rest[2:]
+        while len(rest) > 2:
+            nxt += 1
+            out.append([-(nxt - 1), rest[0], nxt])
+            rest = rest[1:]
+        out.append([-nxt, rest[0], rest[1]])
+    return out
+
+
+def sat3_to_subset_sum(clauses: Clauses) -> tuple[list[int], int, list[tuple[int, int]]]:
+    """The textbook 3-SAT -> subset sum reduction (Sipser, Theorem 7.56).
+
+    Numbers are written in base 10 with one digit per variable and one per
+    clause. Variable i contributes two numbers, t_i (x_i true) and f_i (x_i
+    false), each with a 1 in digit i and, in each clause digit, the number of
+    times that literal occurs in the clause. Every clause adds two slack
+    numbers with a 1 in its digit. The target has 1 in every variable digit and
+    3 in every clause digit, and no digit can carry (at most 5 per column).
+    Satisfiable iff some subset sums to the target.
+
+    Returns (numbers, target, pairs) where pairs[i-1] = (t_i, f_i) as indices into
+    numbers, so a subset maps back to the assignment x_i = (t_i chosen)."""
+    _validate_clauses(clauses)
+    if any(len(c) != 3 for c in clauses):
+        raise ValueError("sat3_to_subset_sum needs exactly 3 literals per clause")
+    n = max((abs(x) for c in clauses for x in c), default=0)
+    m = len(clauses)
+    width = n + m
+
+    def digit(pos: int) -> int:
+        return 10 ** (width - 1 - pos)
+
+    numbers: list[int] = []
+    pairs: list[tuple[int, int]] = []
+    for v in range(1, n + 1):
+        t = f = digit(v - 1)
+        for j, c in enumerate(clauses):
+            t += c.count(v) * digit(n + j)
+            f += c.count(-v) * digit(n + j)
+        pairs.append((len(numbers), len(numbers) + 1))
+        numbers += [t, f]
+    for j in range(m):
+        numbers += [digit(n + j), digit(n + j)]
+    target = sum(digit(i) for i in range(n)) + sum(3 * digit(n + j) for j in range(m))
+    return numbers, target, pairs

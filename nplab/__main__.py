@@ -44,6 +44,16 @@ TSP_SOLVERS: dict[str, Callable[[Matrix], tuple[float, Tour]]] = {
     "brute-force": tsp_brute_force,
 }
 TSP_EXACT_LIMITS = {"held-karp": 15, "brute-force": 10}
+#: np-lab's own solvers as candidates. "cdcl" reports deterministic work
+#: (decisions plus conflicts), so its numbers are the same on every machine;
+#: the other two are timed.
+RESEARCH_SOLVERS: dict[str, str] = {"cdcl": "cdcl_candidate", "dpll": "dpll", "walksat": "walksat"}
+#: filled lazily in _research_functions() so importing the CLI stays cheap
+RESEARCH_FUNCTIONS: dict[str, str] = {
+    "parity": "parity_tt",
+    "majority": "majority_tt",
+    "and": "and_tt",
+}
 
 
 def _parse_edges(text):
@@ -212,6 +222,139 @@ def _reduction(a):
     return 0
 
 
+def _research(a) -> int:
+    """nplab research {families,reproduce,attack,minimize,refute,barriers}"""
+    from .research import (
+        FAMILIES,
+        barriers,
+        circuits,
+        generate,
+        min_refutation_width,
+        minimize,
+        reproduce,
+        treelike_refutation,
+    )
+    from .research import attack as run_attack
+
+    if a.research == "families":
+        rows = [
+            {"family": f.name, "sizes": list(f.sizes), "size_unit": f.size_label,
+             "description": f.description}
+            for f in FAMILIES.values()
+        ]
+        if a.json:
+            _emit(a, "families", rows)
+            return 0
+        for f in FAMILIES.values():
+            print(f"{f.name:<14} {f.description}")
+            print(f"{'':<14} sizes ({f.size_label}): {', '.join(str(s) for s in f.sizes)}")
+        return 0
+
+    if a.research == "reproduce":
+        instance = generate(a.family, a.size, a.seed)
+        text = reproduce(a.family, a.size, a.seed)
+        if a.json:
+            _emit(a, "reproduce", {"dimacs": text, "expected": instance.expected,
+                                   "note": instance.note})
+            return 0
+        answer = {True: "SAT", False: "UNSAT", None: "unknown"}[instance.expected]
+        print(f"c {instance.family} size {instance.size} seed {instance.seed}: {instance.note}")
+        print(f"c known answer: {answer}")
+        print(text, end="")
+        return 0
+
+    if a.research == "attack":
+        from . import research as research_pkg
+        solver = getattr(research_pkg, RESEARCH_SOLVERS[a.solver], None) or globals()[a.solver]
+        report = run_attack(solver, name=a.solver, families=a.family or None,
+                            seeds=tuple(range(a.seeds)), max_seconds=a.max_seconds,
+                            max_size=a.max_size)
+        if a.json:
+            _emit(a, a.solver, {
+                "verdict": report.verdict,
+                "families": [{"family": f.family, "verdict": f.verdict,
+                              "sizes": f.fit.sizes if f.fit else [],
+                              "poly_exponent": f.fit.poly_exponent if f.fit else None,
+                              "exp_rate": f.fit.exp_rate if f.fit else None}
+                             for f in report.families],
+                "failures": [t.error for t in report.failures],
+            })
+            return 0 if not report.failures else 1
+        print(report.summary())
+        return 0 if not report.failures else 1
+
+    if a.research == "minimize":
+        tt = getattr(circuits, RESEARCH_FUNCTIONS[a.function])(a.n)
+        result = minimize(tt, a.n, a.max_size)
+        if a.json:
+            _emit(a, "circuit-minimize", {
+                "function": a.function, "n": a.n, "truth_table": tt,
+                "size": result.size,
+                "gates": result.circuit.gates if result.circuit else None,
+            }, result.size)
+            return 0 if result.size is not None else 1
+        print(f"function: {a.function} on {a.n} inputs (truth table 0x{tt:x})")
+        if result.size is None or result.circuit is None:
+            print(f"no circuit with at most {a.max_size} gates; every smaller size was refuted")
+            return 1
+        print(f"exact circuit complexity over the full binary basis: {result.size} gates")
+        for g, (op, x, y) in enumerate(result.circuit.gates):
+            name = next((k for k, v in circuits.OPS.items() if v == op), f"op{op:04b}")
+            print(f"  gate {a.n + g}: {name}(node {x}, node {y})")
+        print(f"counting says some {a.n}-input function needs at least "
+              f"{circuits.shannon_lower_bound(a.n)} gates")
+        return 0
+
+    if a.research == "refute":
+        with open(a.file) as fh:
+            clauses = parse_dimacs(fh.read())
+        if a.width is not None:
+            try:
+                width = min_refutation_width(clauses, a.width)
+            except RuntimeError as exc:
+                raise ValueError(f"{exc} (try a smaller --width or a smaller instance)") from exc
+            if a.json:
+                _emit(a, "resolution-width", width, width)
+                return 0 if width is not None else 1
+            if width is None:
+                print(f"no refutation with clauses of width <= {a.width}")
+                return 1
+            print(f"smallest refutation width: {width}")
+            return 0
+        proof = treelike_refutation(clauses)
+        if a.json:
+            _emit(a, "treelike-resolution", None if proof is None else proof.size,
+                  None if proof is None else proof.leaves,
+                  status="UNSAT" if proof else "SAT")
+            return 0 if proof is not None else 1
+        if proof is None:
+            print("satisfiable: there is no refutation")
+            return 1
+        print(f"tree-like resolution refutation: {proof.size} steps, {proof.leaves} leaves")
+        print("checked: every step resolves two earlier clauses and the last clause is empty")
+        return 0
+
+    if a.research == "barriers":
+        items = [{"barrier": name, "key": q.key, "question": q.question,
+                  "blocks_on": q.bad_answer} for name, q in barriers.questions()]
+        if a.json:
+            _emit(a, "barriers", items)
+            return 0
+        for b in barriers.BARRIERS:
+            print(f"{b.name} ({b.authors}, {b.year})")
+            print(f"  {b.statement}")
+            print(f"  escape: {b.escape}")
+            for q in b.questions:
+                print(f"  [{q.key}] {q.question}")
+            print()
+        print("common errors")
+        for q in barriers.COMMON_ERRORS:
+            print(f"  [{q.key}] {q.question}")
+        return 0
+
+    raise ValueError(f"unknown research command {a.research!r}")  # pragma: no cover
+
+
 def _tsp(a: argparse.Namespace) -> int:
     instance = read_tsplib(a.file) if a.file is not None else None
     n = instance.dimension if instance is not None else (a.n if a.n is not None else 10)
@@ -290,8 +433,32 @@ def main(argv=None):
     reds = red.add_subparsers(dest="reduction", required=True)
     r3 = reds.add_parser("sat3-is", help="3-SAT to independent set")
     r3.add_argument("file")
+    res = sub.add_parser("research", help="P vs NP research bench: hard instances, claim checking, barriers")
+    ress = res.add_subparsers(dest="research", required=True)
+    ress.add_parser("families", help="list the hard instance families")
+    rep = ress.add_parser("reproduce", help="print one instance as DIMACS CNF")
+    rep.add_argument("family")
+    rep.add_argument("size", type=int)
+    rep.add_argument("--seed", type=int, default=0)
+    att = ress.add_parser("attack", help="run a solver over the hard families and fit its growth")
+    att.add_argument("--solver", choices=RESEARCH_SOLVERS, default="cdcl")
+    att.add_argument("--family", action="append", default=[], help="restrict to one family (repeatable)")
+    att.add_argument("--seeds", type=int, default=2, help="instances per size (default: 2)")
+    att.add_argument("--max-seconds", type=float, default=2.0,
+                     help="stop growing a family once one size costs this long")
+    att.add_argument("--max-size", type=int,
+                     help="stop at this size, for a run that repeats exactly")
+    mini = ress.add_parser("minimize", help="exact circuit complexity of a small function")
+    mini.add_argument("--function", choices=RESEARCH_FUNCTIONS, default="parity")
+    mini.add_argument("--n", type=int, default=3)
+    mini.add_argument("--max-size", type=int, default=6)
+    ref = ress.add_parser("refute", help="resolution refutation of a DIMACS file")
+    ref.add_argument("file")
+    ref.add_argument("--width", type=int, metavar="W",
+                     help="instead, find the smallest refutation width up to W")
+    ress.add_parser("barriers", help="the checklist a proof sketch has to answer")
     # Accept the flag on either side of the command without resetting a global flag.
-    for command in (*sub.choices.values(), r3):
+    for command in (*sub.choices.values(), r3, *ress.choices.values()):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     a.started = time.perf_counter()
@@ -340,6 +507,8 @@ def main(argv=None):
             return _set_cover(a)
         elif a.cmd == "reductions":
             return _reduction(a)
+        elif a.cmd == "research":
+            return _research(a)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

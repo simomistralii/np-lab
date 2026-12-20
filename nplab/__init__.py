@@ -1,4 +1,4 @@
-"""np-lab: small, tested solvers for classic NP-hard problems."""
+"""np-lab: tested solvers for classic NP-hard problems, and a research bench for\nattacking P vs NP (see :mod:`nplab.research`)."""
 from .cdcl import cdcl
 from .dimacs import dumps_dimacs_cnf, loads_dimacs_cnf, read_dimacs_cnf, write_dimacs_cnf
 from .families import random_graph
@@ -28,6 +28,8 @@ from .reductions import (
     cover_iff_independent,
     independent_set_complement,
     sat3_to_independent_set,
+    sat3_to_subset_sum,
+    sat_to_3sat,
     vertex_cover_complement,
 )
 from .sat import (
@@ -66,7 +68,7 @@ from .tsp import (
 )
 from .tsplib import TSPLIBInstance, dumps_tsplib, read_tsplib, write_tsplib
 
-__version__ = "0.11.1"
+__version__ = "0.12.0"
 
 __all__ = [
     "TSPLIBInstance",
@@ -109,6 +111,8 @@ __all__ = [
     "read_dimacs_cnf",
     "read_tsplib",
     "sat3_to_independent_set",
+    "sat3_to_subset_sum",
+    "sat_to_3sat",
     "set_cover_brute_force",
     "set_cover_greedy",
     "subset_sum_brute_force",

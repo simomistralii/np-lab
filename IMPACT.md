@@ -4,7 +4,20 @@ np-lab (on PyPI as `np-hard-lab`) is new and small. This page records what it ha
 
 ## What it is
 
-A Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
+Two things. A research bench aimed at P vs NP itself, and a Python library and
+command-line tool for ten classic NP-hard problems.
+
+The bench (`nplab.research`, added in 0.12.0) generates instance families whose
+answers follow from their construction, runs a candidate algorithm over them and
+checks every answer against the formula and against a complete solver, fits the
+measured work against polynomial and exponential growth, computes the *exact*
+circuit complexity of small functions by repeated UNSAT verdicts, checks
+resolution refutations step by step, and holds a proof sketch up against
+relativization, natural proofs and algebrization. `formal/` states P, NP and
+NP-completeness in Lean 4 and proves the three things that are provable. It does
+not solve P vs NP and says so in its own output.
+
+The library part is a Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
 
 Instances move in and out through the formats the field uses: DIMACS CNF for SAT and TSPLIB for TSP, both read and written without loss. The TSPLIB reader covers seven of the coordinate distance types (`EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`) and all nine explicit matrix formats (`FULL_MATRIX` and the eight triangular ones); a type it does not know raises rather than guessing a distance. Optional adapters put PySAT and OR-tools CP-SAT behind the same interface as np-lab's own solvers, so a comparison can time all of them on equal terms.
 
@@ -18,17 +31,48 @@ A second audience is anyone who wants a comparison they can rerun: the benchmark
 
 | Fact | Value | Where it comes from |
 | --- | --- | --- |
-| PyPI release | `np-hard-lab` 0.10.1, published 19 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
+| PyPI release | `np-hard-lab` 0.11.1, published 20 December 2026; 0.12.0 prepared in this change | https://pypi.org/pypi/np-hard-lab/json |
 | Downloads, last month | 338 | https://pypistats.org/api/packages/np-hard-lab/recent |
 | Downloads, last week | 269 | https://pypistats.org/api/packages/np-hard-lab/recent |
 | Licence | MIT | `LICENSE`, PyPI metadata |
-| Test suite | 948 tests, 96% line coverage (2075 statements, 90 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
-| CI | every push and pull request, on Python 3.10, 3.11, 3.12, 3.13 and 3.14: lint, type check, tests, backtest, benchmarks, package build; plus an adapter job on 3.12 that installs PySAT and OR-tools and runs their tests | `.github/workflows/ci.yml` |
-| Commits | 193 at the time of writing | `git rev-list --count HEAD` on `main` |
+| Test suite | 1135 tests, 97% line coverage (3240 statements, 112 missed) | `pytest -q --cov=nplab` on Python 3.13.18 |
+| CI | every push and pull request, on Python 3.10, 3.11, 3.12, 3.13 and 3.14: lint, type check, tests, backtest, benchmarks (the research bench included), package build; plus an adapter job on 3.12 and a job that builds the Lean development and fails on any `sorry` | `.github/workflows/ci.yml` |
+| Commits | 215 at the time of writing | GitHub API, `commits?per_page=1` |
 | Published comparison | 54 rows across SAT and TSP, reproducible with `python benchmarks/bench.py` | `docs/benchmarks.md` |
-| Stars, forks, downstream dependents | 0, 8, none found | GitHub API; GitHub code search for `np-hard-lab` |
+| Stars, forks, downstream dependents | 0, 9, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
-That last row is the honest part. The project is sixteen days old: nobody depends on it and it has no stars. Eleven outside pull requests from seven people have been merged (#6, #10, #17, #18, #19, #20, #21, #24, #25, #28, #30), covering the TSPLIB reader, the CLI's JSON output, the API reference and the contributor forms, but still none of them touches the core solvers, so there is no outside review of the algorithms themselves. PyPI download counts include mirrors, CI jobs and automated installs: the month went from 72 to 338 and the week to 269 between 15 and 19 December, a jump that is far too fast to be people and is almost certainly automated installs and the project's own CI, so neither number should be read as users.
+That last row is the honest part. The project is seventeen days old: nobody depends on it and it has no stars. Eleven outside pull requests from seven people have been merged (#6, #10, #17, #18, #19, #20, #21, #24, #25, #28, #30), covering the TSPLIB reader, the CLI's JSON output, the API reference and the contributor forms, but still none of them touches the core solvers or the research bench, so there is no outside review of the algorithms or of the bench's claims. PyPI download counts include mirrors, CI jobs and automated installs: the month went from 72 to 338 and the week to 269 between 15 and 19 December, a jump that is far too fast to be people and is almost certainly automated installs and the project's own CI, so neither number should be read as users.
+
+## What the research bench has established
+
+Measured on the machine that ran the test suite, all of it reproducible with
+`python benchmarks/research_benchmark.py`:
+
+- Exact circuit complexity over the full binary basis, computed two independent
+  ways that agree on every function: all 16 functions of two inputs, and all 256
+  of three inputs. Parity on three inputs needs 2 gates, majority 4, parity on
+  four inputs 3. Each "no" below those numbers is an UNSAT verdict from a
+  complete solver, not a failed search.
+- The counting bound in the same units: some 10-input function needs at least 75
+  gates, and the rate grows like 2^n / n. The best lower bound known for an
+  explicit function in NP is about 3.1n (Li and Yang, 2022). The bench puts both
+  numbers on screen because the distance between them is the problem.
+- np-lab's CDCL on the pigeonhole principle, with work counted in decisions plus
+  conflicts so the figure repeats exactly: the fit is exponential, about
+  2^(2.28 n), against a polynomial fit of n^6.2 with eight times the residual.
+  That is Haken's 1985 theorem showing up in a measurement.
+- Tree-like resolution refutations of PHP(n+1, n), every step checked: 5, 19,
+  64, 269 and 1445 steps for 1 to 5 holes.
+- Smallest refutation width for PHP(n+1, n) is n for 1, 2 and 3 holes. Past that
+  the width-bounded closure outgrows the search budget, and the search says so
+  rather than hanging.
+- Every family that claims to know its answer agrees with the complete solver at
+  the sizes CI checks, and `factoring` instances recover a real factorisation
+  from the model rather than taking the solver's word for it.
+
+None of this is progress on the problem, and the bench's own output says so at
+the end of every clean run. What it is: the experiments a claim has to survive,
+made cheap enough to run before making the claim.
 
 ## What the benchmarks show
 

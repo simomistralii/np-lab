@@ -299,6 +299,8 @@ assert set_cover_greedy(2, subsets) == [2]
 | `cover_iff_independent` | `(n: int, edges: Edges, cover: Sequence[int]) -> bool` | Check that a cover and the independent set formed by its complement agree. |
 | `independent_set_complement` | `(n: int, edges: Edges, indep: Sequence[int]) -> list[int]` | Return the vertices outside the independent set. |
 | `sat3_to_independent_set` | `(clauses: Clauses) -> tuple[int, list[tuple[int, int]], int]` | The classic 3-SAT -> independent set reduction. |
+| `sat3_to_subset_sum` | `(clauses: Clauses) -> tuple[list[int], int, list[tuple[int, int]]]` | The base-10 3-SAT -> subset sum reduction; returns the numbers, the target and the index pair for each variable. |
+| `sat_to_3sat` | `(clauses: Clauses) -> Clauses` | Rewrite any CNF with exactly three literals per clause, adding fresh variables for long clauses. |
 | `vertex_cover_complement` | `(n: int, edges: Edges, cover: Sequence[int]) -> list[int]` | Return the vertices outside the cover; these form an independent set for a valid cover. |
 
 ```python
@@ -306,6 +308,8 @@ from nplab import (
     cover_iff_independent,
     independent_set_complement,
     sat3_to_independent_set,
+    sat3_to_subset_sum,
+    sat_to_3sat,
     vertex_cover_complement,
 )
 
@@ -315,6 +319,9 @@ assert cover_iff_independent(3, path, [1])
 assert independent_set_complement(3, path, [0, 2]) == [1]
 n, edges, target = sat3_to_independent_set([[1, 2, 3]])
 assert (n, len(edges), target) == (3, 3, 1)
+assert sat_to_3sat([[1, 2, 3, 4]]) == [[1, 2, 5], [-5, 3, 4]]
+numbers, total, pairs = sat3_to_subset_sum([[1, 2, 3]])
+assert (total, pairs) == (1113, [(0, 1), (2, 3), (4, 5)])
 assert vertex_cover_complement(3, path, [1]) == [0, 2]
 ```
 
@@ -330,4 +337,47 @@ from nplab import (
 )
 
 assert random_graph(3, 1.0, seed=7) == (3, [(0, 1), (0, 2), (1, 2)])
+```
+
+## `research`
+
+The research bench lives in `nplab.research` rather than the top-level package,
+so these names are imported from there. [docs/research.md](research.md) is the
+tour; this is the index.
+
+| Public name | Signature | Purpose |
+| --- | --- | --- |
+| `generate` | `(family: str, size: int, seed: int = 0) -> Instance` | One instance of a hard family, deterministic in the seed. |
+| `FAMILIES` | `dict[str, Family]` | The families, their sizes and what each one is for. |
+| `attack` | `(candidate, *, name=None, families=None, seeds=(0, 1, 2), max_seconds=2.0, max_size=None, cross_check=True, stop_on_failure=False) -> AttackReport` | Run a candidate over the families, check every answer, fit the growth. |
+| `run_instance` | `(candidate, instance, *, cross_check=True, timeout=None) -> Trial` | One run of a candidate on one instance, with the answer checked. |
+| `cdcl_candidate` | `(clauses: Clauses) -> tuple[Assignment \| None, float]` | np-lab's CDCL as a candidate, reporting decisions plus conflicts as work. |
+| `counting_candidate` | `(solver) -> Candidate` | Wrap a solver so its work is clause-list traversals rather than seconds. |
+| `reproduce` | `(family: str, size: int, seed: int = 0) -> str` | The DIMACS text of one instance. |
+| `fit_scaling` | `(sizes: list[int], work: list[float], margin: float = 1.5) -> ScalingFit` | Fit polynomial against exponential growth and report both residuals. |
+| `extrapolate` | `(fit: ScalingFit, size: int) -> dict[str, float]` | What each fitted model predicts at an unmeasured size. |
+| `minimize` | `(tt: int, n: int, max_size: int = 6) -> MinimizationResult` | Exact circuit complexity over the full binary basis. |
+| `find_circuit` | `(tt: int, n: int, size: int) -> Circuit \| None` | A circuit with exactly that many gates, or a proof there is none. |
+| `all_complexities` | `(n: int, max_size: int) -> dict[int, int]` | Exact complexity of every n-input function up to a size, by independent search. |
+| `truth_table` | `(f, n: int) -> int` | Truth table of a Python function of n bits. |
+| `to_cnf` | `(circuit: Circuit, output_value: bool = True) -> tuple[Clauses, list[int]]` | Tseitin transform: the circuit-to-CNF step inside Cook-Levin. |
+| `shannon_lower_bound` | `(n: int) -> int` | A size some n-input function must exceed, by counting. |
+| `check_refutation` | `(clauses: Clauses, proof) -> list[frozenset[int]]` | Check a resolution proof step by step; raises on the first wrong step. |
+| `refute_bounded_width` | `(clauses, width, max_clauses=40_000, max_resolutions=2_000_000)` | Search for a refutation whose derived clauses stay narrow. |
+| `min_refutation_width` | `(clauses, max_width=8, ...) -> int \| None` | The smallest width that suffices, or None. |
+| `treelike_refutation` | `(clauses, max_leaves=1_000_000) -> TreeRefutation \| None` | A checked tree-like refutation from a DPLL search tree. |
+| `review` | `(answers: dict[str, bool \| None]) -> Review` | Hold a proof sketch up against the three barriers. |
+| `questions` | `() -> list[tuple[str, Question]]` | Every checklist question with the barrier it belongs to. |
+
+```python
+from nplab.research import attack, cdcl_candidate, generate, minimize, treelike_refutation
+
+instance = generate("pigeonhole", 3, seed=0)
+assert instance.expected is False
+
+report = attack(cdcl_candidate, families=["pigeonhole"], max_size=5, seeds=(0,))
+assert report.failures == []
+
+assert minimize(0xE8, 3).size == 4  # majority on three inputs
+assert treelike_refutation(instance.clauses) is not None
 ```

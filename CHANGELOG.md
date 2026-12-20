@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.12.0 (2026-12-20)
+
+- `nplab.research`: a bench for attacking P vs NP rather than illustrating it.
+  - `hard`: seven instance families, deterministic in their seed, four of them
+    with answers that follow from the construction (`planted-3sat`,
+    `pigeonhole`, `tseitin`, `ordering`, `factoring`), one hard case with no
+    known answer (`random-3sat` at the threshold ratio) and one control that an
+    honest algorithm has to look polynomial on (`random-2sat`).
+  - `attack`: hand it a candidate SAT algorithm and it checks every claimed
+    model against the formula, every answer against the known answers, every
+    UNSAT on an unknown instance against complete CDCL, and fits the work at
+    each size. It reports the smallest instance that broke the claim and the
+    command to reproduce it. `cdcl_candidate` reports deterministic work
+    (decisions plus conflicts), so a run repeats exactly on any machine.
+  - `scaling`: fits `a * n^b` against `a * 2^(b*n)` by least squares on the
+    logarithms, shows both residuals, and says "inconclusive" when the two are
+    close rather than picking a winner.
+  - `circuits`: Boolean circuits over the full binary basis, the Tseitin
+    transform to CNF (the executable core of Cook-Levin), and *exact* circuit
+    complexity of small functions by asking a SAT solver for size 0, 1, 2, ...
+    in turn, cross-checked against an independent breadth-first search. The
+    counting bound is computed too, which puts the 2^n/n versus 3.1n gap on
+    screen.
+  - `proof_complexity`: a resolution proof checker that names the first wrong
+    step, a width-bounded saturation search with explicit budgets, and tree-like
+    refutations built from a DPLL search tree. Pigeonhole and Tseitin formulas
+    show their exponential growth.
+  - `barriers`: relativization, natural proofs and algebrization as a checklist
+    a proof sketch has to answer, with the errors that sink most attempts, and
+    `review()` to report what a sketch is still behind.
+- `nplab research` on the command line: `families`, `reproduce`, `attack`,
+  `minimize`, `refute` and `barriers`, each with `--json`.
+- Two more reductions in `nplab.reductions`: `sat_to_3sat` (any CNF to exactly
+  three literals per clause, with fresh variables) and `sat3_to_subset_sum`
+  (the base-10 construction from Sipser), both with the answer checked.
+- `formal/`: P, NP, NP-hardness and NP-completeness in Lean 4 over an explicit
+  machine model, with no dependencies. Three things proved (P is contained in
+  NP, the two answers are exclusive, one polynomial algorithm for an
+  NP-complete language collapses the classes) and three stated and not proved
+  (Cook-Levin, `PEqNP`, `PNeNP`). CI builds it and fails if anything is proved
+  by `sorry`.
+- New docs: [docs/research.md](docs/research.md) tours the bench,
+  [docs/barriers.md](docs/barriers.md) explains why most attempts are refutable
+  without being read, and [docs/known-results.md](docs/known-results.md) maps
+  what is settled, what is partial and where each result stops, with dates.
+- README: the front page now leads with the bench. Its two research examples are
+  deterministic and run by `tests/test_readme.py`, so their output stays true.
+- CI runs `benchmarks/research_benchmark.py --quick` on every push, which checks
+  the known answers, runs the claim checker, cross-checks every exact circuit
+  complexity two ways and checks every refutation it builds.
+- The README's headline no longer says np-lab is only a demonstration, and the
+  note at the top still says plainly that np-lab does not solve P vs NP.
+
 ## 0.11.1 (2026-12-20)
 
 - README: a new front page with an animated banner (its tour is the optimum

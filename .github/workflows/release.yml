@@ -1,0 +1,48 @@
+name: release
+
+# Publishes np-hard-lab to PyPI when a GitHub release is published, using
+# trusted publishing: PyPI verifies a short-lived token minted by this workflow,
+# so the repository holds no API token at all.
+#
+# One-time setup on PyPI, under the project's Publishing settings:
+#   owner simomistralii · repository np-lab · workflow release.yml · environment pypi
+#
+# Run it by hand (workflow_dispatch) to build and check the package without
+# publishing anything: the publish step runs only for a release.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/p/np-hard-lab
+    permissions:
+      contents: read
+      id-token: write  # mint the OIDC token PyPI checks; no secret is stored
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install build twine
+      - name: The release tag, pyproject.toml, nplab.__version__ and the CHANGELOG agree
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python .github/check_release_version.py "$RELEASE_TAG"
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - name: Publish to PyPI
+        if: github.event_name == 'release'
+        uses: pypa/gh-action-pypi-publish@release/v1

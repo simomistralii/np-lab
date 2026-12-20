@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- README: a new front page with an animated banner (its tour is the optimum
+  for its 12 cities, checked with `tsp_held_karp`), badges, a quick start with
+  real output, an architecture diagram, a reductions diagram, a short
+  comparison table drawn from `docs/benchmarks.md` and a documentation map.
+  Long sections fold away so the page reads top to bottom.
+- README examples are now tested: `tests/test_readme.py` runs every `>>>`
+  block, which caught and fixed a wrong `dpll` output in the old usage
+  example (`{1: False, 2: True, 3: True}`, not all `True`).
+- CI: read-only token, cancelled superseded runs, pip caching, job timeouts,
+  a manual trigger and `fail-fast: false` so one Python version failing no
+  longer hides the others. Dependabot keeps actions and dev tools current.
+- `CITATION.cff` names the current release, 0.11.0, and `IMPACT.md` no
+  longer says `UPPER_DIAG_ROW` is missing (it is read and tested).
+
 ## 0.11.0 (2026-12-20)
 
 - Plugins: `nplab.plugins` lets a solver np-lab does not own run in the same

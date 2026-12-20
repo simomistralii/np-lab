@@ -28,6 +28,8 @@ license = {text = "MIT"}
 
 [project.urls]
 Homepage = "https://github.com/simomistralii/np-lab"
+Documentation = "https://github.com/simomistralii/np-lab/tree/main/docs"
+Source = "https://github.com/simomistralii/np-lab"
 Issues = "https://github.com/simomistralii/np-lab/issues"
 Changelog = "https://github.com/simomistralii/np-lab/blob/main/CHANGELOG.md"
 

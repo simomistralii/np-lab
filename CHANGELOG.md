@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.12.0 (2026-12-20)
+## 0.12.1 (2026-12-20)
+
+- Release plumbing only: the library is the same code as 0.12.0, and nothing
+  in `nplab` behaves differently.
+  - The release workflow now uploads with the repository secret
+    `PYPI_API_TOKEN` instead of the PyPI trusted-publishing exchange, and it
+    uploads with `twine upload --skip-existing`, so a version that is already
+    on the index does not fail the run.
+  - Why the 0.12.0 release page is red: it was published before that change,
+    the trusted-publishing exchange had no publisher configured on PyPI, and
+    the upload step failed with `invalid-publisher`. The package itself
+    reached the index that day, by hand. That page stays as it is rather than
+    being re-cut.
+
 
 - `nplab.research`: a bench for attacking P vs NP rather than illustrating it.
   - `hard`: seven instance families, deterministic in their seed, four of them

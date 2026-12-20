@@ -67,12 +67,16 @@ def test_the_guard_runs_as_a_script():
     assert nplab.__version__ in done.stdout
 
 
-def test_the_release_workflow_publishes_only_on_a_release_and_holds_no_token():
+def test_the_release_workflow_publishes_only_on_a_release_and_uses_the_token_secret():
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert "pypa/gh-action-pypi-publish" in text
-    assert "id-token: write" in text  # trusted publishing, no stored secret
-    assert "secrets." not in text
+    # the upload authenticates with one repository secret, named in the publish step
+    assert text.count("secrets.PYPI_API_TOKEN") == 1
+    assert "TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}" in text
+    assert "twine upload --skip-existing dist/*" in text
     assert "python -m twine check dist/*" in text
+    # trusted publishing is gone: no OIDC token, no third-party publish action
+    assert "id-token: write" not in text
+    assert "pypa/gh-action-pypi-publish" not in text
     # both the guard and the publish step are fenced behind the release event
     assert text.count("if: github.event_name == 'release'") == 2
     assert ".github/check_release_version.py" in text

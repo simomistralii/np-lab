@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import platform
+import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ from .tsp import Matrix, is_valid_tour, tour_cost
 __all__ = [
     "BuiltinSATSolver",
     "BuiltinTSPSolver",
+    "PluginFailure",
     "Row",
     "SATSolution",
     "SATSolver",
@@ -44,6 +46,17 @@ __all__ = [
     "run_tsp",
     "timed",
 ]
+
+
+class PluginFailure(RuntimeError):
+    """A plugin from outside np-lab returned something the harness cannot use.
+
+    Raised when a plugin raises, returns the wrong type, hands back a model that
+    does not satisfy the formula, a tour that is not a tour, a cost that does not
+    match its own tour, or a satisfiability claim with no model behind it. The
+    harness records the row as an error and keeps the rest of the table, because
+    one broken plugin is not a reason to lose the run.
+    """
 
 
 @dataclass(frozen=True)
@@ -140,7 +153,9 @@ class Row:
     ``evidence`` says what backs ``answer``: ``"witness verified"`` for a satisfiable
     answer whose assignment the harness checked against the formula, ``"solver verdict"``
     for an answer that is only the producing program's own claim, ``"none"`` for a
-    heuristic answer or for no answer at all.
+    heuristic answer or for no answer at all, ``"error"`` for a plugin that failed,
+    and ``"conflict"`` for a plugin whose proven claim contradicts a proven answer
+    another solver already gave.
     """
 
     family: str
@@ -170,13 +185,21 @@ def run_sat(family: str, clauses: Clauses, size: int, solvers: Sequence[SATSolve
     for solver in solvers:
         if solver.max_size is not None and size > solver.max_size:
             continue
-        result, seconds = timed(partial(solver.solve, clauses))
+        try:
+            result, seconds = timed(partial(solver.solve, clauses))
+        except PluginFailure as failure:
+            _report_plugin_failure(failure)
+            rows.append(Row(family, size, solver.name, 0.0, "error", "none"))
+            continue
         solution = _as_sat_solution(result)
         answer = "unknown" if solution.satisfiable is None else ("SAT" if solution.satisfiable else "UNSAT")
         if solution.satisfiable is True and solution.model is not None and not check_sat(clauses, solution.model):
             raise ValueError(f"{family} size {size}: {solver.name} returned a model that does not satisfy the formula")
         if solution.proven and answer != "unknown":
             if proven_answer is not None and answer != proven_answer:
+                if _is_plugin(solver):
+                    rows.append(Row(family, size, solver.name, seconds, answer, "conflict"))
+                    continue
                 raise ValueError(
                     f"{family} size {size}: {solver.name} says {answer} "
                     f"but another proven solver says {proven_answer}"
@@ -194,21 +217,39 @@ def run_tsp(family: str, matrix: Matrix, solvers: Sequence[TSPSolver]) -> list[R
     for solver in solvers:
         if solver.max_size is not None and size > solver.max_size:
             continue
-        result, seconds = timed(partial(solver.solve, matrix))
+        try:
+            result, seconds = timed(partial(solver.solve, matrix))
+        except PluginFailure as failure:
+            _report_plugin_failure(failure)
+            rows.append(Row(family, size, solver.name, 0.0, "error", "none"))
+            continue
         solution = _as_tsp_solution(result)
         if solution.tour is not None and not is_valid_tour(matrix, solution.tour):
             raise ValueError(f"{family} size {size}: {solver.name} returned an invalid tour")
         answer = "none" if solution.cost is None else f"{solution.cost:g}"
+        evidence = "solver verdict" if solution.proven_optimal else "none"
         if solution.proven_optimal:
             if proven_cost is not None and answer != proven_cost:
+                if _is_plugin(solver):
+                    rows.append(Row(family, size, solver.name, seconds, answer, "conflict"))
+                    continue
                 raise ValueError(
                     f"{family} size {size}: {solver.name} proves {answer} "
                     f"but another proven solver proves {proven_cost}"
                 )
             proven_cost = answer
-        evidence = "solver verdict" if solution.proven_optimal else "none"
         rows.append(Row(family, size, solver.name, seconds, answer, evidence))
     return rows
+
+
+def _is_plugin(solver: object) -> bool:
+    """True for a solver that came from outside np-lab (see :mod:`nplab.plugins`)."""
+    return bool(getattr(solver, "is_plugin", False))
+
+
+def _report_plugin_failure(failure: PluginFailure) -> None:
+    """Say why a plugin row is an error, on stderr, without losing the rest of the table."""
+    print(f"plugin failed: {failure}", file=sys.stderr)
 
 
 def _as_sat_solution(result: object) -> SATSolution:

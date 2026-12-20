@@ -14,6 +14,8 @@
     reached the index that day, by hand. That page stays as it is rather than
     being re-cut.
 
+## 0.12.0 (2026-12-20)
+
 
 - `nplab.research`: a bench for attacking P vs NP rather than illustrating it.
   - `hard`: seven instance families, deterministic in their seed, four of them

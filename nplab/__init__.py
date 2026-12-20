@@ -68,7 +68,7 @@ from .tsp import (
 )
 from .tsplib import TSPLIBInstance, dumps_tsplib, read_tsplib, write_tsplib
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 
 __all__ = [
     "TSPLIBInstance",

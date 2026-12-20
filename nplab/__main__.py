@@ -317,7 +317,7 @@ def main(argv=None):
                 print("UNSAT" if not a.local_search else "UNKNOWN (local search found nothing)")
                 return 1 if not a.local_search else 2
             print("SAT")
-            print(" ".join(str(v if val else -v) for v, val in sorted(res.items())) + " 0")
+            print(" ".join([*(str(v if val else -v) for v, val in sorted(res.items())), "0"]))
         elif a.cmd == "tsp":
             return _tsp(a)
         elif a.cmd == "subset-sum":

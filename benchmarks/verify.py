@@ -56,9 +56,16 @@ from nplab import (
 )
 
 
+def positive_int(text):
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
+    return value
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--instances", type=int, default=100)
+    ap.add_argument("--instances", type=positive_int, default=100, help="instances per problem (at least 1)")
     N = ap.parse_args().instances
     failures, rows = [], []
 
@@ -178,12 +185,13 @@ def main():
     rows.append(("Set cover", N, "exact vs greedy, greedy inside proven ln(n) bound"))
 
     # Reduction: 3-SAT -> independent set
-    for s in range(N // 2):
+    reduction_n = max(1, N // 2)  # the reduction is slower; half as many, but never none
+    for s in range(reduction_n):
         f = random_ksat(3 + s % 4, 2 + s % 5, k=3, seed=s)
         gn, redges, k = sat3_to_independent_set(f)
         sat = brute_force_sat(f) is not None
         check("sat3->indep", (len(max_independent_set(gn, redges)) >= k) == sat, f"seed {s}")
-    rows.append(("Reduction 3SAT->IS", N // 2, "satisfiability matches independent-set answer"))
+    rows.append(("Reduction 3SAT->IS", reduction_n, "satisfiability matches independent-set answer"))
 
     w = max(len(r[0]) for r in rows)
     print(f"{'problem':<{w}}  instances  result")

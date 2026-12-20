@@ -42,14 +42,14 @@ def main():
     print(f"\nSelector picked the cheapest strategy on {r['accuracy']:.0%} of held-out formulas.")
 
     rng = random.Random(99)
-    bad = 0
+    sat_bad = 0
     for i in range(40 if q else 200):
         cl = random_instance(rng)
         ans, _, _ = sel.solve(cl, seed=i)
         truth = dpll(cl)
         ok = (ans is None) == (truth is None) and (ans is None or check_sat(cl, ans))
-        bad += not ok
-    print(f"Correctness check: {bad} wrong answers out of {40 if q else 200} formulas.\n")
+        sat_bad += not ok
+    print(f"Correctness check: {sat_bad} wrong answers out of {40 if q else 200} formulas.\n")
 
     print("## Learned TSP edge scoring (held-out, mean excess over reference, lower is better)\n")
     m = LearnedTSP().fit(count=150 if q else 600, epochs=100 if q else 300)
@@ -59,13 +59,14 @@ def main():
     print("| n | reference | " + " | ".join(cols) + " |\n|---|---|" + "---|" * len(cols))
     for n, row in res.items():
         print(f"| {n} | {row['reference']} | " + " | ".join(f"{row[c]:.1%}" for c in cols) + " |")
-    bad = 0
+    tsp_bad = 0
     for s in range(20):
         d = random_euclidean(14, seed=s)
         c, t = m.solve(d, polish=True)
-        bad += not (is_valid_tour(d, t) and tour_cost(d, t) == c and c >= mst_lower_bound(d))
-    print(f"\nCorrectness check: {bad} invalid tours out of 20.")
-    return 1 if bad else 0
+        tsp_bad += not (is_valid_tour(d, t) and tour_cost(d, t) == c and c >= mst_lower_bound(d))
+    print(f"\nCorrectness check: {tsp_bad} invalid tours out of 20.")
+    # Either check failing fails the run: CI relies on the exit code, not on someone reading the log.
+    return 1 if sat_bad or tsp_bad else 0
 
 
 if __name__ == "__main__":

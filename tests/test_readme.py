@@ -60,3 +60,27 @@ def test_readme_console_tour_example_runs():
     )
     assert result.returncode == 0, result.stderr
     assert [line.strip() for line in result.stdout.strip().splitlines()] == expected
+
+
+@pytest.mark.parametrize("marker", [
+    "nplab research attack --solver cdcl",
+    "nplab research minimize --function majority",
+])
+def test_readme_research_console_examples_run_and_match(marker):
+    """The research bench's console blocks are deterministic, so they are run
+    here and every printed line has to match the README character for character."""
+    blocks = [b for b in CONSOLE.findall(README.read_text(encoding="utf-8")) if marker in b]
+    assert blocks, f"the README example for {marker!r} is gone"
+    lines = blocks[0].strip().splitlines()
+    assert lines[0].startswith("$ nplab research")
+    command = lines[0].lstrip("$ ").split()[1:]
+    expected = [line for line in lines[1:]]
+    result = subprocess.run(
+        [sys.executable, "-m", "nplab", *command],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        cwd=str(README.parent),
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.rstrip("\n").splitlines() == expected

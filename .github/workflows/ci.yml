@@ -39,12 +39,36 @@ jobs:
       - run: python benchmarks/verify.py --instances 100
       - run: python benchmarks/ai_benchmark.py --quick
       - run: python benchmarks/families_benchmark.py --quick
+      - run: python benchmarks/research_benchmark.py --quick
       - name: Benchmark harness smoke test
         run: python benchmarks/bench.py --quick > /dev/null
       - name: Build and check the package
         run: |
           python -m build
           python -m twine check dist/*
+  formal:
+    # The Lean statement of P and NP. No dependencies, so this builds in seconds.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache the Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ hashFiles('formal/lean-toolchain') }}
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: formal
+        run: lake build
+      - name: Check nothing is proved by sorry
+        working-directory: formal
+        run: |
+          ! grep -rn "sorry" NPLab.lean NPLab/
   adapters:
     # Exercise the optional PySAT and OR-Tools adapters on one Python version.
     runs-on: ubuntu-latest

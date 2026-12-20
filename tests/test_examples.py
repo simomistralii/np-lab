@@ -52,8 +52,20 @@ def test_api_reference_covers_all_exports_once():
     import nplab
 
     text = (ROOT / "docs" / "api.md").read_text(encoding="utf-8")
-    names = re.findall(r"^\| `([A-Za-z_]\w*)` \|", text, re.M)
+    top_level, _, research = text.partition("## `research`")
+    names = re.findall(r"^\| `([A-Za-z_]\w*)` \|", top_level, re.M)
     assert sorted(names) == sorted(nplab.__all__)
+    assert research, "the research bench has no section in the API reference"
+
+
+def test_api_reference_research_section_names_are_exported():
+    import nplab.research
+
+    text = (ROOT / "docs" / "api.md").read_text(encoding="utf-8")
+    research = text.partition("## `research`")[2]
+    names = re.findall(r"^\| `([A-Za-z_]\w*)` \|", research, re.M)
+    assert names
+    assert set(names) <= set(nplab.research.__all__)
 
 
 def test_api_reference_code_blocks_run():

@@ -29,6 +29,12 @@ Ten NP-hard problems with exact solvers and honest benchmarks, plus a research b
 > [!IMPORTANT]
 > **np-lab does not solve P vs NP, and nothing in it claims to.** It is open (Clay Millennium Prize, 1 million USD). What np-lab is for: running the experiments a serious attempt has to survive, computing the quantities a proof would have to bound, and refuting a wrong claim in seconds instead of months. [IMPACT.md](IMPACT.md) records what the project has measured, including what it has not achieved.
 
+<p align="center">
+  <img src="docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">
+</p>
+
+One command, one run: `python benchmarks/bench.py --stdout` on a 1-CPU Linux box on 2026-12-26, 54 rows in 42 seconds, every number from that run, cropped in the middle. What the evidence column means, and the whole table, are in [docs/benchmarks.md](docs/benchmarks.md).
+
 ## ⚡ Quick start
 
 ```bash

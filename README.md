@@ -31,11 +31,11 @@ Ten NP-hard problems with exact solvers and honest benchmarks, plus a research b
 
 ## ❓ Why this exists
 
-P vs NP asks whether every problem whose answer can be checked quickly can also be solved quickly. It is open, and resolving it would be one of the largest results in the field.
+The objective of this project is to resolve P versus NP: whether every problem whose answer can be checked quickly can also be solved quickly.
 
-np-lab exists because of that question. It does not claim a resolution, and nothing in it is progress toward one.
+No resolution is claimed here, and nothing in this repository is progress toward one. What np-lab contributes is the part of the question that can be attacked with code: measured solvers on the same hard instances, reproducible benchmarks, and an honest comparison that says what backs every answer.
 
-What it does instead is the part that code can settle: it measures. Every solver runs on the same hard instances, with known answers where the answers are known, and the table says what backs each answer and how to reproduce it. A claim about how hard a problem is can then be tested rather than asserted.
+Every number in the table comes from one command, the instances are seeded so the same ones come back on every run, and the evidence column says whether an answer rests on a checked witness, on a solver's own verdict, or on nothing at all. A claim about how hard a problem is can then be tested rather than asserted.
 
 <p align="center">
   <img src="docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">

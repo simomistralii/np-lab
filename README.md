@@ -29,6 +29,14 @@ Ten NP-hard problems with exact solvers and honest benchmarks, plus a research b
 > [!IMPORTANT]
 > **np-lab does not solve P vs NP, and nothing in it claims to.** It is open (Clay Millennium Prize, 1 million USD). What np-lab is for: running the experiments a serious attempt has to survive, computing the quantities a proof would have to bound, and refuting a wrong claim in seconds instead of months. [IMPACT.md](IMPACT.md) records what the project has measured, including what it has not achieved.
 
+## ❓ Why this exists
+
+P vs NP asks whether every problem whose answer can be checked quickly can also be solved quickly. It is open, and resolving it would be one of the largest results in the field.
+
+np-lab exists because of that question. It does not claim a resolution, and nothing in it is progress toward one.
+
+What it does instead is the part that code can settle: it measures. Every solver runs on the same hard instances, with known answers where the answers are known, and the table says what backs each answer and how to reproduce it. A claim about how hard a problem is can then be tested rather than asserted.
+
 <p align="center">
   <img src="docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">
 </p>

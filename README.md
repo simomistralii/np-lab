@@ -33,7 +33,7 @@ Ten NP-hard problems with exact solvers and honest benchmarks, plus a research b
   <img src="docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">
 </p>
 
-One command, one run: `python benchmarks/bench.py --stdout` on a 1-CPU Linux box on 2026-12-26, 54 rows in 42 seconds, every number from that run, cropped in the middle. What the evidence column means, and the whole table, are in [docs/benchmarks.md](docs/benchmarks.md).
+One command, one run: `python benchmarks/bench.py --stdout` on a 1-CPU Linux box on 2026-12-26, 78 rows in 37 seconds, every number from that run, cropped in the middle. What the evidence column means, and the whole table, are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## ⚡ Quick start
 

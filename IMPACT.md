@@ -38,7 +38,7 @@ A second audience is anyone who wants a comparison they can rerun: the benchmark
 | Test suite | 1135 tests, 97% line coverage (3240 statements, 112 missed) | `pytest -q --cov=nplab` on Python 3.13.18 |
 | CI | every push and pull request, on Python 3.10, 3.11, 3.12, 3.13 and 3.14: lint, type check, tests, backtest, benchmarks (the research bench included), package build; plus an adapter job on 3.12 and a job that builds the Lean development and fails on any `sorry` | `.github/workflows/ci.yml` |
 | Commits | 215 at the time of writing | GitHub API, `commits?per_page=1` |
-| Published comparison | 59 rows across SAT, TSP and vertex cover, reproducible with `python benchmarks/bench.py` | `docs/benchmarks.md` |
+| Published comparison | 78 rows across SAT, TSP and vertex cover, reproducible with `python benchmarks/bench.py` | `docs/benchmarks.md` |
 | Stars, forks, downstream dependents | 0, 9, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
 That last row is the honest part. The project is seventeen days old: nobody depends on it and it has no stars. Eleven outside pull requests from seven people have been merged (#6, #10, #17, #18, #19, #20, #21, #24, #25, #28, #30), covering the TSPLIB reader, the CLI's JSON output, the API reference and the contributor forms, but still none of them touches the core solvers or the research bench, so there is no outside review of the algorithms or of the bench's claims. PyPI download counts include mirrors, CI jobs and automated installs: the month went from 72 to 338 and the week to 269 between 15 and 19 December, a jump that is far too fast to be people and is almost certainly automated installs and the project's own CI, so neither number should be read as users.

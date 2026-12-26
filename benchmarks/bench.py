@@ -196,8 +196,8 @@ def document(rows: list[Row], info: dict[str, str], state: dict[str, str]) -> st
         "plus the PySAT and OR-tools adapters from `nplab.adapters` when installed. Nothing is "
         "vendored: the adapters call the libraries as installed.",
         "Adapters": adapters,
-        "Reproduce": "`python benchmarks/bench.py` (roughly 2-3 minutes on the machine "
-        "recorded above; `--quick` runs a smaller subset).",
+        "Reproduce": "`python benchmarks/bench.py` (runtime varies by machine; `--quick` runs "
+        "a smaller subset).",
     }
     today = datetime.date.today().isoformat()
     return (

@@ -293,10 +293,17 @@ def test_run_vertex_cover_rejects_wrong_solution_type():
 
 
 def test_vertex_cover_benchmark_builds_graph_rows_and_explains_evidence():
-    from benchmarks.bench import build, document
+    import importlib.util
+    from pathlib import Path
 
-    rows, info, state = build(quick=True, adapters=False)
-    text = document(rows, info, state)
+    path = Path(__file__).resolve().parent.parent / "benchmarks" / "bench.py"
+    spec = importlib.util.spec_from_file_location("bench", path)
+    assert spec is not None and spec.loader is not None
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+
+    rows, info, state = bench.build(quick=True, adapters=False)
+    text = bench.document(rows, info, state)
     graph_rows = [row for row in rows if row.family == "Petersen graph"]
 
     assert [row.answer for row in graph_rows] == ["6", "10"]

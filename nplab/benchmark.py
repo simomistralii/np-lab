@@ -6,9 +6,10 @@ the same instances, and the result is one table.
 
 A SAT solver implements ``name``, ``max_size`` and ``solve(clauses) ->
 SATSolution``; a TSP solver implements ``name``, ``max_size`` and
-``solve(matrix) -> TSPSolution``. ``max_size`` is the largest instance size the
-solver is meant for (``None`` for no limit), so brute force can sit in the same
-table without being run past the size where it stops being usable.
+``solve(matrix) -> TSPSolution``; a vertex-cover solver implements ``name``,
+``max_size`` and ``solve(n, edges) -> VertexCoverSolution``. ``max_size`` is
+the largest instance size the solver is meant for (``None`` for no limit), so
+brute force can sit in the same table without being run past its useful size.
 
 ``evidence`` is the honest column: an answer can rest on a checked witness, on a
 solver's own verdict, or on nothing at all. Every model is checked against the
@@ -27,23 +28,28 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Protocol
 
+from .graph import Edges, is_vertex_cover
 from .sat import Clauses, check_sat
 from .tsp import Matrix, is_valid_tour, tour_cost
 
 __all__ = [
     "BuiltinSATSolver",
     "BuiltinTSPSolver",
+    "BuiltinVertexCoverSolver",
     "PluginFailure",
     "Row",
     "SATSolution",
     "SATSolver",
     "TSPSolution",
     "TSPSolver",
+    "VertexCoverSolution",
+    "VertexCoverSolver",
     "benchmark_header",
     "format_markdown",
     "machine_info",
     "run_sat",
     "run_tsp",
+    "run_vertex_cover",
     "timed",
 ]
 
@@ -147,6 +153,45 @@ class BuiltinTSPSolver:
 
 
 @dataclass(frozen=True)
+class VertexCoverSolution:
+    """A vertex cover and whether the solver claims it is minimal."""
+
+    cover: list[int]
+    proven_optimal: bool
+
+
+class VertexCoverSolver(Protocol):
+    """A vertex-cover solver the harness can time."""
+
+    name: str
+    max_size: int | None
+
+    def solve(self, n: int, edges: Edges) -> VertexCoverSolution: ...
+
+
+class BuiltinVertexCoverSolver:
+    """Wrap an existing np-lab vertex-cover function."""
+
+    def __init__(
+        self,
+        name: str,
+        solve_fn: Callable[[int, Edges], list[int] | None],
+        proven: bool = True,
+        max_size: int | None = None,
+    ) -> None:
+        self.name = name
+        self.max_size = max_size
+        self._solve_fn = solve_fn
+        self._proven = proven
+
+    def solve(self, n: int, edges: Edges) -> VertexCoverSolution:
+        cover = self._solve_fn(n, edges)
+        if cover is None:
+            raise ValueError(f"{self.name} did not return a vertex cover")
+        return VertexCoverSolution(cover=list(cover), proven_optimal=self._proven)
+
+
+@dataclass(frozen=True)
 class Row:
     """One line of the results table.
 
@@ -242,6 +287,39 @@ def run_tsp(family: str, matrix: Matrix, solvers: Sequence[TSPSolver]) -> list[R
     return rows
 
 
+def run_vertex_cover(
+    family: str, n: int, edges: Edges, solvers: Sequence[VertexCoverSolver]
+) -> list[Row]:
+    """Time solvers and check each returned vertex cover."""
+    rows: list[Row] = []
+    proven_size: int | None = None
+    for solver in solvers:
+        if solver.max_size is not None and n > solver.max_size:
+            continue
+        result, seconds = timed(partial(solver.solve, n, edges))
+        if not isinstance(result, VertexCoverSolution):
+            raise TypeError(f"{solver.name} must return VertexCoverSolution")
+        if not isinstance(result.proven_optimal, bool):
+            raise TypeError(f"{solver.name} must set proven_optimal to bool")
+        cover = result.cover
+        if (
+            not isinstance(cover, list)
+            or any(not isinstance(v, int) or isinstance(v, bool) for v in cover)
+            or len(set(cover)) != len(cover)
+            or any(v < 0 or v >= n for v in cover)
+            or not is_vertex_cover(edges, cover)
+        ):
+            raise ValueError(f"{family} size {n}: {solver.name} returned an invalid cover")
+        size = len(cover)
+        if result.proven_optimal:
+            if proven_size is not None and size != proven_size:
+                raise ValueError(f"{family} size {n}: proven solvers disagree on cover size")
+            proven_size = size
+        evidence = "solver verdict" if result.proven_optimal else "none"
+        rows.append(Row(family, n, solver.name, seconds, str(size), evidence))
+    return rows
+
+
 def _is_plugin(solver: object) -> bool:
     """True for a solver that came from outside np-lab (see :mod:`nplab.plugins`)."""
     return bool(getattr(solver, "is_plugin", False))
@@ -295,7 +373,7 @@ def benchmark_header(info: dict[str, str] | None = None) -> str:
         f"Python {info['python']} ({info['implementation']}). Each cell is a single run of one "
         "solver on one instance, timed with `time.perf_counter()`, so expect small variation "
         "between runs and larger differences on other hardware. Regenerate the table on your own "
-        "machine with that command; `--quick` runs a small subset in a few seconds.\n\n"
+        "machine with that command; `--quick` runs a smaller subset.\n\n"
         '"Answer evidence" says what backs each answer, and it is not the same thing everywhere. '
         "`witness verified` is a satisfiable answer whose assignment the harness checked against "
         "the formula itself, so it is confirmed independently of the solver that found it. "
@@ -304,7 +382,10 @@ def benchmark_header(info: dict[str, str] | None = None) -> str:
         "for a TSP cost the tour came either from an algorithm that is exact on that instance "
         "(brute force, Held-Karp) or from CP-SAT reporting an optimal status before its time limit. "
         "`none` means no claim at all: a heuristic tour that may be bettered, or `unknown` from an "
-        "incomplete search that ran out of its budget. np-lab implements no certificate checking.\n"
+        "incomplete search that ran out of its budget. For vertex cover, the harness checks that "
+        "every returned cover covers every edge, but does not independently check minimality: "
+        "exact rows use `solver verdict` and 2-approximation rows use `none`. np-lab implements no "
+        "SAT or TSP certificate checking.\n"
     )
 
 

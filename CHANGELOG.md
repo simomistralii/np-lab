@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.0 (2026-12-26)
+
+- The published benchmark table gains its first graph family: vertex cover,
+  contributed by [@Shivadarshan-HM](https://github.com/Shivadarshan-HM) in
+  [#41](https://github.com/simomistralii/np-lab/pull/41), from
+  [#16](https://github.com/simomistralii/np-lab/issues/16). `nplab.benchmark`
+  gains a `VertexCoverSolver` protocol, `BuiltinVertexCoverSolver`,
+  `VertexCoverSolution` and `run_vertex_cover`, which checks every returned
+  cover against the graph, rejects duplicates, out-of-range vertices and
+  non-integers, and refuses two proven solvers that disagree on the size.
+  `benchmarks/bench.py` runs path, cycle, complete, complete bipartite, grid,
+  Petersen and seeded random instances, with the exact solver capped at n=22
+  and the 2-approximation alongside it. The table is 78 rows, up from 54; exact
+  rows read `solver verdict` and approximation rows read `none`, because the
+  harness checks that a cover covers every edge and not that it is minimal.
+- The README opens with why the project exists: the objective, and what this
+  repository contributes to it, followed by a still of the benchmark run
+  generated from a real run of `python benchmarks/bench.py`. No claim in it
+  outruns what the code proves.
+
 ## 0.12.1 (2026-12-20)
 
 - Release plumbing only: the library is the same code as 0.12.0, and nothing

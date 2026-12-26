@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "np-hard-lab"
-version = "0.12.1"
+version = "0.13.0"
 description = "A research workbench for P vs NP: hard instance families, a claim checker for candidate algorithms, exact circuit complexity, checked resolution proofs, and tested solvers for ten NP-hard problems."
 readme = "README.md"
 requires-python = ">=3.10"

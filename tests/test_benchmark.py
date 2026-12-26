@@ -5,17 +5,29 @@ from nplab import cdcl, dpll, random_euclidean, random_ksat, tsp_held_karp, tsp_
 from nplab.benchmark import (
     BuiltinSATSolver,
     BuiltinTSPSolver,
+    BuiltinVertexCoverSolver,
     Row,
     SATSolution,
     TSPSolution,
+    VertexCoverSolution,
     benchmark_header,
     format_markdown,
     machine_info,
     run_sat,
     run_tsp,
+    run_vertex_cover,
     timed,
 )
-from nplab.families import pigeonhole
+from nplab.families import (
+    complete_bipartite,
+    complete_graph,
+    cycle_graph,
+    grid_graph,
+    path_graph,
+    petersen_graph,
+    pigeonhole,
+)
+from nplab.graph import vertex_cover_2approx, vertex_cover_brute_force
 
 
 class FakeSATSolver:
@@ -217,3 +229,85 @@ def test_run_tsp_skips_a_solver_above_its_size_limit():
     ]
     rows = run_tsp("euclidean", matrix, solvers)
     assert [row.solver for row in rows] == ["any"]
+
+
+@pytest.mark.parametrize(
+    ("family", "instance", "optimum"),
+    [
+        ("Petersen", petersen_graph(), 6),
+        ("path n=20", path_graph(20), 10),
+        ("cycle n=20", cycle_graph(20), 10),
+        ("K10", complete_graph(10), 9),
+        ("K5,5", complete_bipartite(5, 5), 5),
+        ("grid 4x4", grid_graph(4, 4), 8),
+    ],
+)
+def test_vertex_cover_known_optima_and_approximation_bound(family, instance, optimum):
+    n, edges = instance
+    solvers = [
+        BuiltinVertexCoverSolver("exact", vertex_cover_brute_force, max_size=22),
+        BuiltinVertexCoverSolver("approx", vertex_cover_2approx, proven=False),
+    ]
+    rows = run_vertex_cover(family, n, edges, solvers)
+
+    assert int(rows[0].answer) == optimum
+    assert int(rows[1].answer) <= 2 * optimum
+    assert [row.evidence for row in rows] == ["solver verdict", "none"]
+
+
+def test_run_vertex_cover_skips_exact_solver_above_its_size_limit():
+    n, edges = path_graph(23)
+    solvers = [
+        BuiltinVertexCoverSolver("exact", vertex_cover_brute_force, max_size=22),
+        BuiltinVertexCoverSolver("approx", vertex_cover_2approx, proven=False),
+    ]
+
+    rows = run_vertex_cover("path", n, edges, solvers)
+
+    assert [row.solver for row in rows] == ["approx"]
+
+
+@pytest.mark.parametrize("cover", [[], [0, 0], [-1, 1], [0, "1"], [True, 0]])
+def test_run_vertex_cover_rejects_invalid_covers(cover):
+    class InvalidSolver:
+        name = "invalid"
+        max_size = None
+
+        def solve(self, n, edges):
+            return VertexCoverSolution(cover=cover, proven_optimal=True)
+
+    with pytest.raises(ValueError, match="invalid cover"):
+        run_vertex_cover("edge", 2, [(0, 1)], [InvalidSolver()])
+
+
+def test_run_vertex_cover_rejects_wrong_solution_type():
+    class WrongSolver:
+        name = "wrong"
+        max_size = None
+
+        def solve(self, n, edges):
+            return None
+
+    with pytest.raises(TypeError, match="must return VertexCoverSolution"):
+        run_vertex_cover("empty", 0, [], [WrongSolver()])
+
+
+def test_vertex_cover_benchmark_builds_graph_rows_and_explains_evidence():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "benchmarks" / "bench.py"
+    spec = importlib.util.spec_from_file_location("bench", path)
+    assert spec is not None and spec.loader is not None
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+
+    rows, info, state = bench.build(quick=True, adapters=False)
+    text = bench.document(rows, info, state)
+    graph_rows = [row for row in rows if row.family == "Petersen graph"]
+
+    assert [row.answer for row in graph_rows] == ["6", "10"]
+    assert [row.evidence for row in graph_rows] == ["solver verdict", "none"]
+    assert "harness checks that every returned cover covers every edge" in text
+    assert "does not independently check minimality" in text
+    assert "Random graph G(12, 0.25), seed 0" in text

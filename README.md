@@ -4,7 +4,7 @@
 pip install np-hard-lab          # import name: nplab
 ```
 
-**Euclidean TSP, 30 cities, seed 0**: np-lab's 2-opt finds a tour of cost 471 in 0.008 s, and OR-tools CP-SAT proves the optimum is 449, so np-lab lands 4.9% above it. That is one of the 78 rows in the [published table](docs/benchmarks.md).<br>
+**Euclidean TSP, 30 cities, seed 0**: np-lab's 2-opt finds a tour of cost 471 in 0.008 s, and OR-tools CP-SAT reports 449 as optimal, so np-lab lands 4.9% above it. That is one of the 78 rows in the [published table](docs/benchmarks.md).<br>
 Every cell comes from `python benchmarks/bench.py`.
 
 MIT licensed · 1,156 tests passing · Python 3.10–3.14
@@ -265,7 +265,7 @@ What the charts show, with every solver stopped once a run passes two seconds: e
 |---|---|---|---|
 | Pigeonhole PHP(8,7), 56 vars, UNSAT | DPLL 0.538 s · CDCL 1.824 s | MiniSat 2.2 0.093 s · Glucose 4 0.200 s | solver verdict |
 | Random 3-SAT, 100 vars, SAT | CDCL 0.044 s · DPLL 0.357 s | MiniSat 2.2 0.001 s | witness verified |
-| Euclidean TSP, 30 cities | 2-opt 471 · nearest neighbour 534 | CP-SAT 449, proven optimal in 4.636 s | none for np-lab, solver verdict for CP-SAT |
+| Euclidean TSP, 30 cities | 2-opt 471 · nearest neighbour 534 | CP-SAT 449, optimal status reported in 4.636 s | none for np-lab, solver verdict for CP-SAT |
 | Euclidean TSP, 50 cities | 2-opt 552 | CP-SAT 605 at its 5 s limit, no proof | none |
 
 Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says what backs each answer, on instances you can regenerate. The numbers come from one machine, one run per cell.

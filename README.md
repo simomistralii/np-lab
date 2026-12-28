@@ -1,19 +1,22 @@
-<div align="center">
+**A workbench for attacking P vs NP, and for refuting the attacks that do not work.** Exact solvers for ten NP-hard problems, hard instances with known answers, and benchmarks that say what backs every result: for researchers, students and engineers who want to test a claim about hardness instead of asserting one.
 
-<img src="docs/assets/hero.svg" alt="np-lab: a workbench for attacking P vs NP, with tested solvers, hard instances and checked proofs" width="100%">
+```bash
+pip install np-hard-lab          # import name: nplab
+```
+
+**Euclidean TSP, 30 cities, seed 0**: np-lab's 2-opt finds a tour of cost 471 in 0.008 s, and OR-tools CP-SAT proves the optimum is 449, so np-lab lands 4.9% above it on that instance. One row of the 78 in the [published table](docs/benchmarks.md); every cell comes from `python benchmarks/bench.py`.
+
+MIT licensed · 1,156 tests passing · Python 3.10–3.14
+
+<div align="center">
 
 [![tests](https://img.shields.io/github/actions/workflow/status/simomistralii/np-lab/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=0b1030&logo=githubactions&logoColor=5ef2ff)](https://github.com/simomistralii/np-lab/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/np-hard-lab?style=for-the-badge&labelColor=0b1030&color=8b7bff&logo=pypi&logoColor=white)](https://pypi.org/project/np-hard-lab/)
 [![Python](https://img.shields.io/pypi/pyversions/np-hard-lab?style=for-the-badge&labelColor=0b1030&color=5ef2ff&logo=python&logoColor=white)](https://pypi.org/project/np-hard-lab/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff5ec8?style=for-the-badge&labelColor=0b1030)](LICENSE)
-<br>
-[![Ruff](https://img.shields.io/badge/lint-ruff-8b7bff?style=for-the-badge&labelColor=0b1030&logo=ruff&logoColor=white)](https://github.com/astral-sh/ruff)
-[![mypy](https://img.shields.io/badge/types-mypy-5ef2ff?style=for-the-badge&labelColor=0b1030)](https://mypy-lang.org/)
 [![P vs NP](https://img.shields.io/badge/P%20vs%20NP-still%20open-ff5ec8?style=for-the-badge&labelColor=0b1030)](docs/p-vs-np.md)
-[![Lean 4](https://img.shields.io/badge/stated%20in-Lean%204-5ef2ff?style=for-the-badge&labelColor=0b1030)](formal)
 
-**A workbench for attacking P vs NP, and for refuting the attacks that do not work.**<br>
-Ten NP-hard problems with exact solvers and honest benchmarks, plus a research bench: hard instances with known answers, a claim checker that breaks a candidate algorithm and says where, exact circuit complexity, checked resolution proofs, the three barriers as a checklist, and the statement itself in Lean 4.
+The research bench goes further: hard instances with known answers, a claim checker that breaks a candidate algorithm and says where, exact circuit complexity, checked resolution proofs, the three barriers as a checklist, and the statement itself in Lean 4.
 
 [Quick start](#-quick-start) ·
 [Research bench](#-the-research-bench) ·
@@ -121,6 +124,10 @@ That one line is the whole problem in miniature: counting shows almost every fun
 [docs/research.md](docs/research.md) is the full tour; [docs/barriers.md](docs/barriers.md) explains each barrier; [docs/known-results.md](docs/known-results.md) maps what is actually known, with dates.
 
 ## 🧭 Why np-lab
+
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="np-lab: a workbench for attacking P vs NP, with tested solvers, hard instances and checked proofs" width="100%">
+</p>
 
 |  |  |
 |---|---|
@@ -255,10 +262,10 @@ What the charts show, with every solver stopped once a run passes two seconds: e
 
 | Instance | np-lab | Compiled solvers | Evidence |
 |---|---|---|---|
-| Pigeonhole PHP(8,7), 56 vars, UNSAT | DPLL 0.183 s · CDCL 0.612 s | MiniSat 2.2 0.024 s · Glucose 4 0.067 s | solver verdict |
-| Random 3-SAT, 100 vars, SAT | CDCL 0.012 s · DPLL 0.101 s | MiniSat 2.2 0.001 s | witness verified |
-| Euclidean TSP, 30 cities | 2-opt 471 · nearest neighbour 534 | CP-SAT 449, proven optimal in 0.917 s | none for np-lab, solver verdict for CP-SAT |
-| Euclidean TSP, 50 cities | 2-opt 552 | CP-SAT 542 at its 5 s limit, no proof | none |
+| Pigeonhole PHP(8,7), 56 vars, UNSAT | DPLL 0.538 s · CDCL 1.824 s | MiniSat 2.2 0.093 s · Glucose 4 0.200 s | solver verdict |
+| Random 3-SAT, 100 vars, SAT | CDCL 0.044 s · DPLL 0.357 s | MiniSat 2.2 0.001 s | witness verified |
+| Euclidean TSP, 30 cities | 2-opt 471 · nearest neighbour 534 | CP-SAT 449, proven optimal in 4.636 s | none for np-lab, solver verdict for CP-SAT |
+| Euclidean TSP, 50 cities | 2-opt 552 | CP-SAT 605 at its 5 s limit, no proof | none |
 
 Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says what backs each answer, on instances you can regenerate. The numbers come from one machine, one run per cell.
 

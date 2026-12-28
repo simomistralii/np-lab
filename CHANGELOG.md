@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.1 (2026-12-28)
+
+Documentation release. No code changes: the package is what 0.13.0 shipped.
+
+- The README's first screen now opens with what np-lab is and who it is for,
+  the install command, and one measured result from the published table,
+  instead of a full-width banner. The hero illustration moves to "Why np-lab",
+  and the badges are trimmed to the tests, PyPI version, Python versions,
+  licence and the P vs NP still-open badge, which now fit on one row.
+- The hand-written benchmark rows in the README now match the generated table
+  in `docs/benchmarks.md`, which disagreed on every timing and on the 50-city
+  CP-SAT cost.
+
 ## 0.13.0 (2026-12-26)
 
 - The published benchmark table gains its first graph family: vertex cover,

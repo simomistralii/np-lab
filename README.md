@@ -4,7 +4,8 @@
 pip install np-hard-lab          # import name: nplab
 ```
 
-**Euclidean TSP, 30 cities, seed 0**: np-lab's 2-opt finds a tour of cost 471 in 0.008 s, and OR-tools CP-SAT proves the optimum is 449, so np-lab lands 4.9% above it on that instance. One row of the 78 in the [published table](docs/benchmarks.md); every cell comes from `python benchmarks/bench.py`.
+**Euclidean TSP, 30 cities, seed 0**: np-lab's 2-opt finds a tour of cost 471 in 0.008 s, and OR-tools CP-SAT proves the optimum is 449, so np-lab lands 4.9% above it. That is one of the 78 rows in the [published table](docs/benchmarks.md).<br>
+Every cell comes from `python benchmarks/bench.py`.
 
 MIT licensed · 1,156 tests passing · Python 3.10–3.14
 

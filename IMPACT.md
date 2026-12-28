@@ -17,7 +17,7 @@ relativization, natural proofs and algebrization. `formal/` states P, NP and
 NP-completeness in Lean 4 and proves the three things that are provable. It does
 not solve P vs NP and says so in its own output.
 
-The library part is a Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
+The library part is a Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so near the top.
 
 Instances move in and out through the formats the field uses: DIMACS CNF for SAT and TSPLIB for TSP, both read and written without loss. The TSPLIB reader covers seven of the coordinate distance types (`EUC_2D`, `CEIL_2D`, `GEO`, `ATT`, `EUC_3D`, `MAN_2D`, `MAX_2D`) and all nine explicit matrix formats (`FULL_MATRIX` and the eight triangular ones); a type it does not know raises rather than guessing a distance. Optional adapters put PySAT and OR-tools CP-SAT behind the same interface as np-lab's own solvers, so a comparison can time all of them on equal terms.
 
@@ -76,7 +76,7 @@ made cheap enough to run before making the claim.
 
 ## What the benchmarks show
 
-Everything below comes from scripts in `benchmarks/` and can be reproduced on your own machine. None of it is a claim about worst-case complexity. The published table, with the machine and Python version recorded, is [docs/benchmarks.md](docs/benchmarks.md); it was generated on one Linux box with one CPU and Python 3.10.12, one run per cell.
+Everything below comes from scripts in `benchmarks/` and can be reproduced on your own machine. None of it is a claim about worst-case complexity. The published table is [docs/benchmarks.md](docs/benchmarks.md); its own header records the machine and Python version it was generated on (Windows 11, 12 CPUs, Python 3.12.14) and says every cell is a single run.
 
 - `benchmarks/verify.py` runs every solver on 100 random instances per problem and exits non-zero if two exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, or a proven approximation bound is broken. It runs in CI on every push.
 - Brute force stops being usable at roughly 20 variables (SAT), 10 cities (TSP) and 30 numbers (subset sum) on the machine that generated the charts in `docs/`. DPLL, Held-Karp and meet-in-the-middle push that wall out by orders of magnitude and then hit their own wall, which is the point: they are still exponential.
@@ -87,7 +87,7 @@ Against the solvers people already use, on the same instances and the same machi
 
 - Pigeonhole PHP(8,7), 56 variables, unsatisfiable: np-lab DPLL 0.186 s, np-lab CDCL 0.613 s, MiniSat 2.2 0.024 s, Glucose 4 0.068 s. The compiled solvers are 8 to 25 times faster here, which is what you would expect from C with better data structures.
 - Random 3-SAT at 4.3 clauses per variable, 100 variables: np-lab CDCL 0.013 s and DPLL 0.107 s, against under a millisecond for MiniSat and Glucose. Every SAT answer there is an assignment checked against the formula, on both sides.
-- Euclidean TSP, 30 cities: OR-tools CP-SAT proves the optimal tour of 449 in 0.917 s. np-lab's 2-opt reaches 471 (4.9% above the optimum) and nearest neighbour 534 (18.9%), neither with a claim of optimality behind it.
+- Euclidean TSP, 30 cities: OR-tools CP-SAT reports an optimal tour of 449 in 0.917 s. np-lab's 2-opt reaches 471 (4.9% above the optimum) and nearest neighbour 534 (18.9%), neither with a claim of optimality behind it.
 - Euclidean TSP, 50 cities: CP-SAT hits its 5 s limit at 542 and the table records no claim for it; 2-opt reaches 552. WalkSAT reports `unknown` rather than UNSAT on the unsatisfiable instances, because an incomplete search proves nothing.
 
 Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says what backs each answer, runs on instances you can regenerate, and takes every solver, including its own, through the same interface.

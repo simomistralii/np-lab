@@ -42,7 +42,7 @@ No resolution is claimed here, and nothing in this repository is progress toward
 Every number in the table comes from one command, the instances are seeded so the same ones come back on every run, and the evidence column says whether an answer rests on a checked witness, on a solver's own verdict, or on nothing at all. A claim about how hard a problem is can then be tested rather than asserted.
 
 <p align="center">
-  <img src="docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">
+  <img src="https://raw.githubusercontent.com/simomistralii/np-lab/main/docs/assets/bench-run.png" alt="A terminal running python benchmarks/bench.py --stdout: the generated table of instances, solvers, times, and what backs each answer" width="100%">
 </p>
 
 One command, one run: `python benchmarks/bench.py --stdout` on a 1-CPU Linux box on 2026-12-26, 78 rows in 37 seconds, every number from that run, cropped in the middle. What the evidence column means, and the whole table, are in [docs/benchmarks.md](docs/benchmarks.md).
@@ -127,7 +127,7 @@ That one line is the whole problem in miniature: counting shows almost every fun
 ## 🧭 Why np-lab
 
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="np-lab: a workbench for attacking P vs NP, with tested solvers, hard instances and checked proofs" width="100%">
+  <img src="https://raw.githubusercontent.com/simomistralii/np-lab/main/docs/assets/hero.svg" alt="np-lab: a workbench for attacking P vs NP, with tested solvers, hard instances and checked proofs" width="100%">
 </p>
 
 |  |  |
@@ -249,9 +249,9 @@ Log-scale runtime against size (each solver stops once a run takes over 2 second
 
 <table>
 <tr>
-<td><img src="docs/1-sat.png" alt="SAT runtime by number of variables"></td>
-<td><img src="docs/2-tsp.png" alt="TSP runtime by number of cities"></td>
-<td><img src="docs/3-subset_sum.png" alt="Subset sum runtime by number of items"></td>
+<td><img src="https://raw.githubusercontent.com/simomistralii/np-lab/main/docs/1-sat.png" alt="SAT runtime by number of variables"></td>
+<td><img src="https://raw.githubusercontent.com/simomistralii/np-lab/main/docs/2-tsp.png" alt="TSP runtime by number of cities"></td>
+<td><img src="https://raw.githubusercontent.com/simomistralii/np-lab/main/docs/3-subset_sum.png" alt="Subset sum runtime by number of items"></td>
 </tr>
 </table>
 
